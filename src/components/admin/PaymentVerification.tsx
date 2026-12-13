@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { adminFetch } from '../../context/AuthContext';
 import { PaymentRecord, Order } from '../../types';
 import { StatusBadge } from '../common/StatusBadge';
 import { Check, X, ShieldCheck, AlertCircle, Copy, Eye, ExternalLink, RefreshCw } from 'lucide-react';
@@ -16,8 +17,8 @@ export const PaymentVerification: React.FC = () => {
     setLoading(true);
     try {
       const [payRes, ordRes] = await Promise.all([
-        fetch('/api/payments').then(r => r.json()),
-        fetch('/api/orders').then(r => r.json())
+        adminFetch('/api/payments').then(r => r.json()),
+        adminFetch('/api/orders').then(r => r.json())
       ]);
       if (payRes.data) setPayments(payRes.data);
       if (ordRes.data) setOrders(ordRes.data);
@@ -35,7 +36,7 @@ export const PaymentVerification: React.FC = () => {
   const handleVerify = async (paymentId: string, orderNumber: string, action: 'verify' | 'reject') => {
     setActionLoading(paymentId);
     try {
-      const res = await fetch('/api/payment/verify', {
+      const res = await adminFetch('/api/payment/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

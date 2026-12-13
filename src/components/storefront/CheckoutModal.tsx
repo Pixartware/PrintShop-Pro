@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useCart } from '../../context/CartContext';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
 import { Order } from '../../types';
-import { X, ShieldCheck, ShoppingBag, ArrowRight, AlertCircle, Sparkles, CheckCircle2, User } from 'lucide-react';
+import { X, ShieldCheck, ShoppingBag, ArrowRight, AlertCircle, Sparkles, CheckCircle2, User, Lock, Clock } from 'lucide-react';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -18,7 +18,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   onOpenCustomerAuth
 }) => {
   const { cart, subtotal, discount, tax, shipping, grandTotal, clearCart } = useCart();
-  const { customer, isLoggedIn, addOrderToHistory, updateAddress } = useCustomerAuth();
+  const { customer, customerToken, isLoggedIn, isApproved, isPending, addOrderToHistory, updateAddress } = useCustomerAuth();
 
   const [customerName, setCustomerName] = useState(customer?.name || '');
   const [customerEmail, setCustomerEmail] = useState(customer?.email || '');
@@ -52,6 +52,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isApproved) {
+      setErrorMsg('Registration & Admin Approval is required before placing a print order.');
+      if (onOpenCustomerAuth) onOpenCustomerAuth();
+      return;
+    }
     if (!customerName.trim()) {
       setErrorMsg('ગ્રાહકનું પૂરું નામ દાખલ કરવું ફરજિયાત છે (Customer Full Name is required).');
       return;
@@ -93,9 +98,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         order_status: 'NEW'
       };
 
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (customerToken) headers['Authorization'] = `Bearer ${customerToken}`;
       const res = await fetch('/api/orders', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(orderPayload)
       });
 
@@ -143,6 +150,33 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           </button>
         </div>
 
+        {!isApproved ? (
+          <div className="p-8 text-center space-y-4">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-blue-100 dark:bg-blue-950/70 text-blue-600 flex items-center justify-center">
+              {isPending ? <Clock className="w-7 h-7 text-amber-500" /> : <Lock className="w-7 h-7" />}
+            </div>
+            <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
+              {isPending ? 'Pending Admin Approval' : 'Registration Required to Place Order'}
+            </h3>
+            <p className="text-xs text-slate-600 dark:text-slate-300 max-w-sm mx-auto leading-relaxed">
+              {isPending
+                ? 'તમારું રજીસ્ટ્રેશન એડમિન રિવ્યૂમાં છે. અપ્રૂવલ મળ્યા પછી જ પ્રિન્ટ ઓર્ડર કરી શકાશે.'
+                : 'પ્રિન્ટ ઓર્ડર કરવા માટે રજીસ્ટ્રેશન અને એડમિન અપ્રૂવલ જરૂરી છે.'}
+            </p>
+            {onOpenCustomerAuth && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenCustomerAuth();
+                }}
+                className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold py-3 px-6 rounded-xl text-xs shadow-md cursor-pointer"
+              >
+                {isPending ? 'Check Approval Status' : 'Register / Login Now'}
+              </button>
+            )}
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           {/* Customer Auth Banner */}
           {isLoggedIn && customer ? (
@@ -342,6 +376,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             </p>
           </div>
         </form>
+        )}
       </div>
     </div>
   );

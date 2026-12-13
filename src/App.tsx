@@ -36,10 +36,12 @@ import { CategoryAdmin } from './components/admin/CategoryAdmin';
 import { CatalogSyncPanel } from './components/admin/CatalogSyncPanel';
 import { ReportsAnalytics } from './components/admin/ReportsAnalytics';
 import { AdminSettings } from './components/admin/AdminSettings';
+import { UserApprovalsPanel } from './components/admin/UserApprovalsPanel';
 
 import { useCart } from './context/CartContext';
-import { useAuth } from './context/AuthContext';
 import { ArrowLeft, Filter, Heart, MessageCircle, Share2 } from 'lucide-react';
+
+const SECRET_ADMIN_PATH = '/studio-control-9x4m';
 
 const ORDERED_CATEGORIES = [
   "Personalized Print Service",
@@ -83,7 +85,6 @@ export const App: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   const { setIsCartOpen } = useCart();
-  const { role } = useAuth();
 
   const sortCategories = (cats: Category[]) => {
     return [...cats].sort((a, b) => {
@@ -132,15 +133,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     loadData();
 
-    // Check URL query parameters or path for initial route (/admin, /software, /software/:slug, /track)
+    // Separate private Admin panel route ONLY (not linked anywhere on storefront)
     const params = new URLSearchParams(window.location.search);
     const pathname = window.location.pathname || '/';
-    if (
-      pathname === '/admin' ||
-      params.get('portal') === 'admin' ||
-      params.get('view') === 'admin' ||
-      params.has('admin')
-    ) {
+    if (pathname === SECRET_ADMIN_PATH || pathname.startsWith(`${SECRET_ADMIN_PATH}/`)) {
       setCurrentView('admin');
     } else if (pathname.startsWith('/software/')) {
       const swSlug = decodeURIComponent(pathname.replace(/^\/software\//, '').split('/')[0]).toLowerCase();
@@ -158,16 +154,6 @@ export const App: React.FC = () => {
     } else if (pathname === '/track') {
       setCurrentView('track');
     }
-
-    // Owner shortcut: Ctrl+Shift+A or Cmd+Shift+A toggles admin gate
-    const handleAdminKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'A' || e.key === 'a')) {
-        e.preventDefault();
-        setCurrentView(prev => (prev === 'admin' ? 'home' : 'admin'));
-      }
-    };
-    window.addEventListener('keydown', handleAdminKey);
-    return () => window.removeEventListener('keydown', handleAdminKey);
   }, []);
 
   // Deep-link routing for /p/<sku>, /product/<sku>, or ?product=<sku>
@@ -203,6 +189,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     const handlePopState = () => {
       const pathname = window.location.pathname || '/';
+      if (pathname === SECRET_ADMIN_PATH || pathname.startsWith(`${SECRET_ADMIN_PATH}/`)) {
+        setCurrentView('admin');
+        return;
+      }
       if (pathname.startsWith('/software/')) {
         const swSlug = decodeURIComponent(pathname.replace(/^\/software\//, '').split('/')[0]).toLowerCase();
         const matchedSw = SOFTWARE_CATALOG.find(
@@ -294,10 +284,6 @@ export const App: React.FC = () => {
         window.history.pushState({}, '', '/track');
       } catch (e) {}
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else if (view === 'admin') {
-      if (param) setAdminTab(param);
-      setCurrentView('admin');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (view === 'home') {
       handleBackToCollections();
     }
@@ -386,9 +372,15 @@ export const App: React.FC = () => {
         <AdminLayout
           currentTab={adminTab}
           onTabChange={setAdminTab}
-          onExitAdmin={() => setCurrentView('home')}
+          onExitAdmin={() => {
+            setCurrentView('home');
+            try {
+              window.history.pushState({}, '', '/');
+            } catch (e) {}
+          }}
         >
           {adminTab === 'dashboard' && <AdminDashboard onNavigateTab={(t, p) => { setAdminTab(t); }} />}
+          {adminTab === 'users' && <UserApprovalsPanel />}
           {adminTab === 'orders' && <OrdersManager />}
           {adminTab === 'payments' && <PaymentVerification />}
           {adminTab === 'production' && <ProductionPanel />}
@@ -448,6 +440,7 @@ export const App: React.FC = () => {
                     onAddedToCart={() => {}}
                     onShare={(prod) => setSharingProduct(prod)}
                     onInstantCheckout={() => setIsCheckoutOpen(true)}
+                    onRequireAuth={() => setIsCustomerAuthOpen(true)}
                   />
                 </section>
 
@@ -487,13 +480,17 @@ export const App: React.FC = () => {
                   onInstantCheckout={() => {
                     setIsCheckoutOpen(true);
                   }}
+                  onRequireAuth={() => setIsCustomerAuthOpen(true)}
                 />
               </div>
             )}
 
             {/* Software & Tools Hub View */}
             {currentView === 'software' && (
-              <SoftwareHubView onSelectSoftware={handleSelectSoftware} />
+              <SoftwareHubView
+                onSelectSoftware={handleSelectSoftware}
+                onRequireAuth={() => setIsCustomerAuthOpen(true)}
+              />
             )}
 
             {/* Individual Software Detail View */}
@@ -502,6 +499,7 @@ export const App: React.FC = () => {
                 item={selectedSoftware}
                 onBack={() => handleNavigate('software')}
                 onSelectSoftware={handleSelectSoftware}
+                onRequireAuth={() => setIsCustomerAuthOpen(true)}
               />
             )}
 
@@ -519,7 +517,10 @@ export const App: React.FC = () => {
       )}
 
       {/* Cart Drawer */}
-      <CartDrawer onCheckout={() => setIsCheckoutOpen(true)} />
+      <CartDrawer
+        onCheckout={() => setIsCheckoutOpen(true)}
+        onRequireAuth={() => setIsCustomerAuthOpen(true)}
+      />
 
       {/* Checkout Modal */}
       {isCheckoutOpen && (

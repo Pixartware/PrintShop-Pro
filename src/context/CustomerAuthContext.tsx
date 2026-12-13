@@ -3,20 +3,26 @@ import { CustomerUser, Address, Order } from '../types';
 
 interface CustomerAuthContextType {
   customer: CustomerUser | null;
+  customerToken: string | null;
   isLoggedIn: boolean;
+  isApproved: boolean;
+  isPending: boolean;
+  isRejected: boolean;
   orders: Order[];
   loadingOrders: boolean;
-  loginCustomer: (customerData: CustomerUser, initialOrders?: Order[]) => void;
+  loginCustomer: (customerData: CustomerUser, initialOrders?: Order[], token?: string | null) => void;
   logoutCustomer: () => void;
   updateProfile: (updates: Partial<CustomerUser>) => Promise<void>;
   updateAddress: (address: Address) => Promise<void>;
   refreshOrders: () => Promise<void>;
+  refreshCustomerStatus: () => Promise<CustomerUser | null>;
   addOrderToHistory: (order: Order) => void;
 }
 
 const CustomerAuthContext = createContext<CustomerAuthContextType | undefined>(undefined);
 
 const STORAGE_KEY = 'printshoppro_customer_session';
+const TOKEN_KEY = 'printshoppro_customer_token';
 const ORDERS_KEY = 'printshoppro_customer_orders';
 
 export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -24,6 +30,14 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [customerToken, setCustomerToken] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(TOKEN_KEY);
     } catch {
       return null;
     }
@@ -39,6 +53,44 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
   });
 
   const [loadingOrders, setLoadingOrders] = useState(false);
+
+  const refreshCustomerStatus = useCallback(async (): Promise<CustomerUser | null> => {
+    if (!customer?.phone) return null;
+    try {
+      const headers: Record<string, string> = {};
+      if (customerToken) headers['Authorization'] = `Bearer ${customerToken}`;
+      const res = await fetch(`/api/customer/me?phone=${encodeURIComponent(customer.phone)}`, { headers });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && data.customer) {
+          setCustomer(data.customer);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data.customer));
+          if (data.token) {
+            setCustomerToken(data.token);
+            localStorage.setItem(TOKEN_KEY, data.token);
+          } else {
+            setCustomerToken(null);
+            localStorage.removeItem(TOKEN_KEY);
+          }
+          if (data.orders) {
+            setOrders(data.orders);
+            localStorage.setItem(ORDERS_KEY, JSON.stringify(data.orders));
+          }
+          return data.customer;
+        }
+      } else if (res.status === 404) {
+        // User removed by admin
+        setCustomer(null);
+        setCustomerToken(null);
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(ORDERS_KEY);
+      }
+    } catch (err) {
+      console.warn('Could not refresh customer approval status:', err);
+    }
+    return customer;
+  }, [customer?.phone, customerToken]);
 
   const refreshOrders = useCallback(async () => {
     if (!customer?.phone) return;
@@ -61,29 +113,37 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   useEffect(() => {
     if (customer?.phone) {
-      refreshOrders();
+      refreshCustomerStatus();
     } else {
       setOrders([]);
       localStorage.removeItem(ORDERS_KEY);
     }
-  }, [customer?.phone, refreshOrders]);
+  }, [customer?.phone]);
 
-  const loginCustomer = (customerData: CustomerUser, initialOrders?: Order[]) => {
+  const loginCustomer = (customerData: CustomerUser, initialOrders?: Order[], token?: string | null) => {
     setCustomer(customerData);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(customerData));
+    if (token) {
+      setCustomerToken(token);
+      localStorage.setItem(TOKEN_KEY, token);
+    } else {
+      setCustomerToken(null);
+      localStorage.removeItem(TOKEN_KEY);
+    }
     if (initialOrders && initialOrders.length > 0) {
       setOrders(initialOrders);
       localStorage.setItem(ORDERS_KEY, JSON.stringify(initialOrders));
     } else {
-      // Trigger order fetch
       setTimeout(() => refreshOrders(), 100);
     }
   };
 
   const logoutCustomer = () => {
     setCustomer(null);
+    setCustomerToken(null);
     setOrders([]);
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(ORDERS_KEY);
   };
 
@@ -99,9 +159,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updated)
       });
-    } catch (e) {
-      // silently tolerate offline/demo mode
-    }
+    } catch {}
   };
 
   const updateAddress = async (address: Address) => {
@@ -119,9 +177,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
           saved_address: address
         })
       });
-    } catch (e) {
-      // silently tolerate offline
-    }
+    } catch {}
   };
 
   const addOrderToHistory = (order: Order) => {
@@ -133,11 +189,19 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
     });
   };
 
+  const isApproved = Boolean(customer && customer.status === 'approved');
+  const isPending = Boolean(customer && (!customer.status || customer.status === 'pending'));
+  const isRejected = Boolean(customer && customer.status === 'rejected');
+
   return (
     <CustomerAuthContext.Provider
       value={{
         customer,
+        customerToken,
         isLoggedIn: !!customer,
+        isApproved,
+        isPending,
+        isRejected,
         orders,
         loadingOrders,
         loginCustomer,
@@ -145,6 +209,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
         updateProfile,
         updateAddress,
         refreshOrders,
+        refreshCustomerStatus,
         addOrderToHistory
       }}
     >

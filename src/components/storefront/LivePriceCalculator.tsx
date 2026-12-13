@@ -1,5 +1,6 @@
 import React from 'react';
-import { Calculator, ShieldCheck, Zap } from 'lucide-react';
+import { Calculator, ShieldCheck, Zap, Lock } from 'lucide-react';
+import { useCustomerAuth } from '../../context/CustomerAuthContext';
 
 interface PriceBreakdown {
   basePrice: number;
@@ -25,6 +26,20 @@ export const LivePriceCalculator: React.FC<LivePriceCalculatorProps> = ({
   breakdown,
   productName
 }) => {
+  const { isApproved } = useCustomerAuth();
+  if (!isApproved) {
+    return (
+      <div className="bg-[#F8FAFC] dark:bg-[#0F172A] rounded-2xl border border-[#E2E8F0] dark:border-slate-800 p-5 shadow-sm text-center space-y-2">
+        <Lock className="w-5 h-5 text-blue-600 mx-auto" />
+        <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+          Approved Members Only Pricing
+        </h3>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          પ્રિન્ટિંગ ભાવ જોવા માટે રજીસ્ટ્રેશન અને એડમિન અપ્રૂવલ જરૂરી છે.
+        </p>
+      </div>
+    );
+  }
   const {
     basePrice,
     sizeAdjustment,

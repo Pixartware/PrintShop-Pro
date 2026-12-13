@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { adminFetch } from '../../context/AuthContext';
 import { BarChart3, Download, TrendingUp, IndianRupee, PieChart, ShieldCheck } from 'lucide-react';
 
 export const ReportsAnalytics: React.FC = () => {
@@ -6,7 +7,7 @@ export const ReportsAnalytics: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/reports/summary')
+    adminFetch('/api/reports/summary')
       .then(r => r.json())
       .then(d => {
         if (d.data) setSummary(d.data);

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { adminFetch } from '../../context/AuthContext';
 import { Order } from '../../types';
 import { StatusBadge } from '../common/StatusBadge';
 import {
@@ -25,8 +26,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateTab })
 
   useEffect(() => {
     Promise.all([
-      fetch('/api/orders').then(r => r.json()),
-      fetch('/api/reports/summary').then(r => r.json())
+      adminFetch('/api/orders').then(r => r.json()),
+      adminFetch('/api/reports/summary').then(r => r.json())
     ])
       .then(([ordersData, reportData]) => {
         if (ordersData.data) setOrders(ordersData.data);

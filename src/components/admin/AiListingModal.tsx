@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { adminFetch } from '../../context/AuthContext';
 import { Product } from '../../types';
 import { Sparkles, RefreshCw, Check, X, Copy, Edit3, ShieldAlert } from 'lucide-react';
 
@@ -29,7 +30,7 @@ export const AiListingModal: React.FC<AiListingModalProps> = ({
   const handleGenerate = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/ai/generate-listing', {
+      const res = await adminFetch('/api/ai/generate-listing', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

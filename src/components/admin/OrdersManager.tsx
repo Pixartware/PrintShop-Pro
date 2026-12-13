@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { adminFetch } from '../../context/AuthContext';
 import { Order } from '../../types';
 import { StatusBadge } from '../common/StatusBadge';
 import {
@@ -33,7 +34,7 @@ export const OrdersManager: React.FC<{ initialOrderNumber?: string }> = ({ initi
     }
     setDeletingOrder(orderNumber);
     try {
-      const res = await fetch(`/api/orders/${orderNumber}`, { method: 'DELETE' });
+      const res = await adminFetch(`/api/orders/${orderNumber}`, { method: 'DELETE' });
       if (res.ok) {
         setOrders(prev => prev.filter(o => o.order_number !== orderNumber));
         if (selectedOrder?.order_number === orderNumber) {
@@ -53,7 +54,7 @@ export const OrdersManager: React.FC<{ initialOrderNumber?: string }> = ({ initi
   const fetchOrders = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/orders');
+      const res = await adminFetch('/api/orders');
       if (res.ok) {
         const data = await res.json();
         setOrders(data.data || []);
@@ -76,7 +77,7 @@ export const OrdersManager: React.FC<{ initialOrderNumber?: string }> = ({ initi
   const handleStatusChange = async (orderNumber: string, newStatus: string) => {
     setUpdatingStatus(true);
     try {
-      const res = await fetch(`/api/orders/${orderNumber}/status`, {
+      const res = await adminFetch(`/api/orders/${orderNumber}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ order_status: newStatus })

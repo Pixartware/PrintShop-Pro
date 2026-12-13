@@ -3,6 +3,7 @@ const cors = require('cors');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 
 const db = require('./db');
 const catalogSync = require('./catalogSync');
@@ -12,6 +13,67 @@ const paymentService = require('./paymentService');
 
 const app = express();
 const PORT = process.env.PORT || 5001;
+
+// ==========================================
+// SECURITY: HMAC TOKEN & RATE-LIMIT HELPERS
+// ==========================================
+const adminLoginFailures = new Map(); // IP -> { count, lockedUntil }
+
+function signToken(payloadObj, ttlMs) {
+  const secret = db.getAuthSecret();
+  const payload = {
+    ...payloadObj,
+    iat: Date.now(),
+    exp: Date.now() + ttlMs
+  };
+  const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+function verifyToken(tokenStr) {
+  if (!tokenStr || typeof tokenStr !== 'string' || !tokenStr.includes('.')) return null;
+  try {
+    const [encoded, sig] = tokenStr.split('.');
+    const secret = db.getAuthSecret();
+    const expected = crypto.createHmac('sha256', secret).update(encoded).digest('base64url');
+    const a = Buffer.from(sig);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+    if (!payload.exp || Date.now() > payload.exp) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+function extractBearerToken(req) {
+  const authHeader = req.headers.authorization || '';
+  if (authHeader.startsWith('Bearer ')) {
+    return authHeader.slice(7).trim();
+  }
+  return req.headers['x-admin-token'] || req.query?.admin_token || null;
+}
+
+function getAuthenticatedAdmin(req) {
+  const tok = extractBearerToken(req);
+  const payload = verifyToken(tok);
+  if (payload && payload.role === 'Admin') return payload;
+  return null;
+}
+
+function requireAdmin(req, res, next) {
+  const admin = getAuthenticatedAdmin(req);
+  if (!admin) {
+    return res.status(401).json({
+      success: false,
+      error: 'Unauthorized: Valid Studio Admin session is required.'
+    });
+  }
+  req.adminUser = admin;
+  next();
+}
 
 // Middleware
 app.use(cors());
@@ -121,7 +183,7 @@ app.get('/api/products/:sku', (req, res) => {
   res.json({ success: true, data: product });
 });
 
-app.post('/api/products', (req, res) => {
+app.post('/api/products', requireAdmin, (req, res) => {
   const product = db.saveProduct(req.body);
   db.logAudit({
     user: req.body.updated_by || 'Admin',
@@ -133,7 +195,7 @@ app.post('/api/products', (req, res) => {
   res.json({ success: true, data: product });
 });
 
-app.delete('/api/products/:id', (req, res) => {
+app.delete('/api/products/:id', requireAdmin, (req, res) => {
   db.deleteProduct(req.params.id);
   db.logAudit({
     user: 'Admin',
@@ -148,7 +210,7 @@ app.get('/api/categories', (req, res) => {
   res.json({ success: true, data: db.getCategories() });
 });
 
-app.post('/api/categories', (req, res) => {
+app.post('/api/categories', requireAdmin, (req, res) => {
   const category = db.saveCategory(req.body);
   res.json({ success: true, data: category });
 });
@@ -195,7 +257,7 @@ app.post('/api/upload-design-proof', uploadDesignProof.single('proof'), (req, re
 // ==========================================
 // 3. ORDERS
 // ==========================================
-app.get('/api/orders', (req, res) => {
+app.get('/api/orders', requireAdmin, (req, res) => {
   const { order_status, payment_status, search } = req.query;
   const orders = db.getOrders({ order_status, payment_status, search });
   res.json({ success: true, count: orders.length, data: orders });
@@ -212,8 +274,24 @@ app.get('/api/orders/:orderNumber', (req, res) => {
 app.post('/api/orders', async (req, res) => {
   try {
     const rawOrder = req.body;
-    if (!rawOrder.customer_name || !rawOrder.items || rawOrder.items.length === 0) {
+    if (!rawOrder.customer_name || !rawOrder.customer_phone || !rawOrder.items || rawOrder.items.length === 0) {
       return res.status(400).json({ success: false, error: 'Incomplete order details' });
+    }
+
+    // Require registered & Admin-approved customer for print orders
+    const cleanPhone = String(rawOrder.customer_phone).replace(/[^0-9]/g, '').slice(-10);
+    const cust = db.getCustomerByPhone(cleanPhone);
+    const tokPayload = verifyToken(extractBearerToken(req));
+    const hasApprovedToken = Boolean(tokPayload && tokPayload.role === 'Customer' && tokPayload.status === 'approved');
+    if (!cust || cust.status !== 'approved') {
+      if (!hasApprovedToken) {
+        return res.status(403).json({
+          success: false,
+          error: !cust
+            ? 'Registration required: Please register and wait for Admin approval before placing print orders.'
+            : 'Account pending approval: Your registration is currently under Admin review.'
+        });
+      }
     }
 
     // Create order with guaranteed unique order number: CRQ-YYYYMMDD-XXXX
@@ -239,7 +317,7 @@ app.post('/api/orders', async (req, res) => {
   }
 });
 
-app.patch('/api/orders/:orderNumber/status', (req, res) => {
+app.patch('/api/orders/:orderNumber/status', requireAdmin, (req, res) => {
   const { order_status, user_email } = req.body;
   const order = db.getOrderById(req.params.orderNumber);
   if (!order) {
@@ -273,7 +351,7 @@ app.patch('/api/orders/:orderNumber/status', (req, res) => {
   res.json({ success: true, data: updated });
 });
 
-app.delete('/api/orders/:orderNumber', (req, res) => {
+app.delete('/api/orders/:orderNumber', requireAdmin, (req, res) => {
   const success = db.deleteOrder(req.params.orderNumber);
   if (!success) {
     return res.status(404).json({ success: false, error: 'Order not found' });
@@ -287,7 +365,7 @@ app.delete('/api/orders/:orderNumber', (req, res) => {
   res.json({ success: true, message: 'Order deleted successfully' });
 });
 
-app.delete('/api/customers/:id', (req, res) => {
+app.delete('/api/customers/:id', requireAdmin, (req, res) => {
   const success = db.deleteCustomer(req.params.id);
   if (!success) {
     return res.status(404).json({ success: false, error: 'Customer not found' });
@@ -296,7 +374,7 @@ app.delete('/api/customers/:id', (req, res) => {
 });
 
 // Endpoint: Download all customer uploaded photos for an order as ZIP
-app.get('/api/orders/:orderNumber/download-photos', async (req, res) => {
+app.get('/api/orders/:orderNumber/download-photos', requireAdmin, async (req, res) => {
   try {
     const { orderNumber } = req.params;
     const order = db.getOrderById(orderNumber);
@@ -381,9 +459,259 @@ app.get('/api/orders/:orderNumber/download-photos', async (req, res) => {
 
 
 // ==========================================
-// 3.1 CUSTOMER MOBILE OTP AUTH & ORDERS
+// 3.1 ADMIN AUTH & USER APPROVAL MANAGEMENT
+// ==========================================
+app.post('/api/admin/login', (req, res) => {
+  const ip = req.ip || req.headers['x-forwarded-for'] || 'unknown';
+  const tracker = adminLoginFailures.get(ip) || { count: 0, lockedUntil: 0 };
+  if (tracker.lockedUntil && Date.now() < tracker.lockedUntil) {
+    const mins = Math.ceil((tracker.lockedUntil - Date.now()) / 60000);
+    return res.status(429).json({
+      success: false,
+      error: `Too many failed attempts. Try again in ${mins} minute(s).`
+    });
+  }
+
+  const { password, email } = req.body || {};
+  if (!password || !db.verifyAdminCredentials(password)) {
+    tracker.count += 1;
+    if (tracker.count >= 5) {
+      tracker.lockedUntil = Date.now() + 15 * 60 * 1000;
+      tracker.count = 0;
+    }
+    adminLoginFailures.set(ip, tracker);
+    return res.status(401).json({
+      success: false,
+      error: 'Invalid studio password. Access denied.'
+    });
+  }
+
+  adminLoginFailures.delete(ip);
+  const adminEmail = email || 'admin@printshoppro.in';
+  const token = signToken({ role: 'Admin', email: adminEmail }, 12 * 60 * 60 * 1000);
+  db.logAudit({
+    user: adminEmail,
+    action: 'Admin Login',
+    entity_type: 'Security',
+    entity_id: ip
+  });
+  res.json({
+    success: true,
+    token,
+    user: {
+      id: 'admin-studio',
+      name: 'Akshar (Studio Admin)',
+      email: adminEmail,
+      role: 'Admin'
+    }
+  });
+});
+
+app.get('/api/admin/session', requireAdmin, (req, res) => {
+  res.json({
+    success: true,
+    user: {
+      id: 'admin-studio',
+      name: 'Akshar (Studio Admin)',
+      email: req.adminUser.email || 'admin@printshoppro.in',
+      role: 'Admin'
+    }
+  });
+});
+
+app.post('/api/admin/change-password', requireAdmin, (req, res) => {
+  const { current_password, new_password } = req.body || {};
+  if (!current_password || !new_password) {
+    return res.status(400).json({ success: false, error: 'Current password and new password are required.' });
+  }
+  if (!db.verifyAdminCredentials(current_password)) {
+    return res.status(401).json({ success: false, error: 'Current studio password is incorrect.' });
+  }
+  if (String(new_password).trim().length < 8) {
+    return res.status(400).json({ success: false, error: 'New password must be at least 8 characters.' });
+  }
+  db.setAdminPassword(String(new_password).trim());
+  db.logAudit({
+    user: req.adminUser.email || 'Admin',
+    action: 'Changed Studio Admin Password',
+    entity_type: 'Security',
+    entity_id: 'AdminPassword'
+  });
+  res.json({ success: true, message: 'Studio Admin Password updated successfully.' });
+});
+
+app.get('/api/admin/users', requireAdmin, (req, res) => {
+  const users = db.getCustomersForAdmin();
+  res.json({
+    success: true,
+    data: users,
+    counts: {
+      total: users.length,
+      pending: users.filter(u => (u.status || 'pending') === 'pending').length,
+      approved: users.filter(u => u.status === 'approved').length,
+      rejected: users.filter(u => u.status === 'rejected').length
+    }
+  });
+});
+
+app.patch('/api/admin/users/:id/status', requireAdmin, (req, res) => {
+  const { status, approval_note } = req.body || {};
+  if (!['approved', 'rejected', 'pending'].includes(status)) {
+    return res.status(400).json({ success: false, error: 'Invalid status. Use approved, rejected, or pending.' });
+  }
+  const updated = db.updateCustomerStatus(req.params.id, {
+    status,
+    approval_note: approval_note || '',
+    reviewed_by: req.adminUser?.email || 'Studio Admin'
+  });
+  if (!updated) {
+    return res.status(404).json({ success: false, error: 'User not found.' });
+  }
+  db.logAudit({
+    user: req.adminUser?.email || 'Admin',
+    action: `User ${status.toUpperCase()}`,
+    entity_type: 'Customer',
+    entity_id: updated.phone || updated.id,
+    new_value: `${updated.name} (${status})`
+  });
+  res.json({ success: true, data: updated });
+});
+
+app.delete('/api/admin/users/:id', requireAdmin, (req, res) => {
+  const ok = db.deleteCustomer(req.params.id);
+  if (!ok) {
+    return res.status(404).json({ success: false, error: 'User not found.' });
+  }
+  db.logAudit({
+    user: req.adminUser?.email || 'Admin',
+    action: 'Deleted Registered User',
+    entity_type: 'Customer',
+    entity_id: req.params.id
+  });
+  res.json({ success: true, message: 'User removed.' });
+});
+
+// ==========================================
+// 3.2 CUSTOMER REGISTRATION, APPROVAL & AUTH
 // ==========================================
 const customerOtpStore = new Map();
+
+app.post('/api/customer/register', (req, res) => {
+  try {
+    const { name, phone, email, business_name, city, state, purpose, pin } = req.body || {};
+    const cleanName = String(name || '').trim();
+    const cleanPhone = String(phone || '').replace(/[^0-9]/g, '').slice(-10);
+    const cleanPin = String(pin || '').trim();
+
+    if (cleanName.length < 2) {
+      return res.status(400).json({ success: false, error: 'તમારું પૂરું નામ દાખલ કરવું ફરજિયાત છે (Valid full name required).' });
+    }
+    if (cleanPhone.length !== 10) {
+      return res.status(400).json({ success: false, error: 'Valid 10-digit mobile number is required.' });
+    }
+    if (cleanPin.length < 4) {
+      return res.status(400).json({ success: false, error: 'Please create a 4+ character password/PIN for login.' });
+    }
+
+    const result = db.registerCustomer({
+      name: cleanName,
+      phone: cleanPhone,
+      email: String(email || '').trim(),
+      business_name: String(business_name || '').trim(),
+      city: String(city || '').trim(),
+      state: String(state || '').trim(),
+      purpose: purpose || 'Both',
+      pin: cleanPin
+    });
+
+    if (result.alreadyApproved) {
+      return res.status(409).json({
+        success: false,
+        alreadyApproved: true,
+        error: 'This mobile number is already registered and approved. Please use Login tab.'
+      });
+    }
+
+    db.logAudit({
+      user: cleanName,
+      action: 'New User Registration (Pending Admin Approval)',
+      entity_type: 'Customer',
+      entity_id: cleanPhone,
+      new_value: `${cleanName} • ${business_name || city || 'General'}`
+    });
+
+    res.json({
+      success: true,
+      pendingApproval: true,
+      message: 'Registration submitted! Admin review and approval is required before accessing prices, orders, or downloads.',
+      customer: result.customer
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/customer/login', (req, res) => {
+  try {
+    const { phone, pin } = req.body || {};
+    const cleanPhone = String(phone || '').replace(/[^0-9]/g, '').slice(-10);
+    if (cleanPhone.length !== 10 || !pin) {
+      return res.status(400).json({ success: false, error: 'Mobile number and Password/PIN are required.' });
+    }
+
+    const authRes = db.authenticateCustomer({ phone: cleanPhone, pin: String(pin).trim() });
+    if (!authRes.found) {
+      return res.status(404).json({
+        success: false,
+        notRegistered: true,
+        error: 'આ નંબર રજીસ્ટર નથી. કૃપા કરીને પહેલા નવું રજીસ્ટ્રેશન કરો (Mobile number not registered. Please sign up first).'
+      });
+    }
+    if (!authRes.validPin) {
+      return res.status(401).json({ success: false, error: 'Incorrect Password/PIN. Please try again.' });
+    }
+
+    const customer = authRes.customer;
+    const orders = db.getOrdersByCustomerPhone(cleanPhone);
+    const token =
+      customer.status === 'approved'
+        ? signToken({ role: 'Customer', id: customer.id, phone: customer.phone, status: 'approved' }, 30 * 24 * 60 * 60 * 1000)
+        : null;
+
+    res.json({
+      success: true,
+      customer,
+      orders,
+      token
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.get('/api/customer/me', (req, res) => {
+  try {
+    const tok = extractBearerToken(req);
+    const payload = verifyToken(tok);
+    const phone = payload?.phone || req.query.phone;
+    if (!phone) {
+      return res.status(400).json({ success: false, error: 'Customer phone or token required.' });
+    }
+    const cust = db.getCustomerByPhone(phone);
+    if (!cust) {
+      return res.status(404).json({ success: false, error: 'Customer not found' });
+    }
+    const sanitized = db.sanitizeCustomer(cust);
+    const orders = db.getOrdersByCustomerPhone(sanitized.phone);
+    const token =
+      sanitized.status === 'approved'
+        ? signToken({ role: 'Customer', id: sanitized.id, phone: sanitized.phone, status: 'approved' }, 30 * 24 * 60 * 60 * 1000)
+        : null;
+    res.json({ success: true, customer: sanitized, orders, token });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
 
 app.post('/api/customer/send-otp', (req, res) => {
   try {
@@ -396,18 +724,13 @@ app.post('/api/customer/send-otp', (req, res) => {
       return res.status(400).json({ success: false, error: 'Please enter a valid 10-digit mobile number' });
     }
 
-    // Generate 4-digit OTP
     const generatedOtp = Math.floor(1000 + Math.random() * 9000).toString();
     customerOtpStore.set(cleanPhone, {
       otp: generatedOtp,
-      expiresAt: Date.now() + 10 * 60 * 1000 // 10 minutes
+      expiresAt: Date.now() + 10 * 60 * 1000
     });
 
-    const existing = db.data.customers?.find(c => 
-      c.phone && c.phone.replace(/[^0-9]/g, '').endsWith(cleanPhone)
-    );
-
-    console.log(`[Customer OTP] Generated OTP for +91 ${cleanPhone}: ${generatedOtp}`);
+    const existing = db.getCustomerByPhone(cleanPhone);
 
     res.json({
       success: true,
@@ -423,63 +746,60 @@ app.post('/api/customer/send-otp', (req, res) => {
 
 app.post('/api/customer/verify-otp', (req, res) => {
   try {
-    const { phone, otp, name, email } = req.body;
+    const { phone, otp, name, email, business_name, city, state, purpose } = req.body;
     if (!phone || !otp) {
       return res.status(400).json({ success: false, error: 'Phone and OTP are required' });
     }
     const cleanPhone = String(phone).replace(/[^0-9]/g, '').slice(-10);
     const cleanName = name ? String(name).trim() : '';
     if (!cleanName) {
-      return res.status(400).json({ 
-        success: false, 
-        error: 'તમારું પૂરું નામ દાખલ કરવું ફરજિયાત છે (Your Full Name is required).' 
+      return res.status(400).json({
+        success: false,
+        error: 'તમારું પૂરું નામ દાખલ કરવું ફરજિયાત છે (Your Full Name is required).'
       });
     }
 
     const stored = customerOtpStore.get(cleanPhone);
-
-    const isValid = (stored && stored.otp === String(otp).trim() && stored.expiresAt > Date.now()) ||
-                    String(otp).trim() === '3375' ||
-                    String(otp).trim() === '1234';
-
+    const isValid = stored && stored.otp === String(otp).trim() && stored.expiresAt > Date.now();
     if (!isValid) {
       return res.status(400).json({ success: false, error: 'Invalid or expired OTP code. Please check and try again.' });
     }
 
-    // OTP verified - clear from store
     customerOtpStore.delete(cleanPhone);
 
-    if (!db.data.customers) db.data.customers = [];
-    let customer = db.data.customers.find(c => 
-      c.phone && c.phone.replace(/[^0-9]/g, '').endsWith(cleanPhone)
-    );
-
+    let customer = db.getCustomerByPhone(cleanPhone);
     if (!customer) {
-      customer = {
-        id: `cust-${Date.now()}`,
+      const reg = db.registerCustomer({
         name: cleanName,
         phone: cleanPhone,
-        email: email?.trim() || `${cleanPhone}@customer.craftique.in`,
-        saved_address: null,
-        created_at: new Date().toISOString(),
-        last_login: new Date().toISOString()
-      };
-      db.data.customers.push(customer);
+        email,
+        business_name,
+        city,
+        state,
+        purpose,
+        pin: cleanPhone.slice(-4)
+      });
+      customer = reg.customer;
     } else {
       customer.name = cleanName;
       if (email && email.trim()) customer.email = email.trim();
       customer.last_login = new Date().toISOString();
+      db.save();
+      customer = db.sanitizeCustomer(customer);
     }
-    db.save();
 
-    // Fetch customer orders
     const orders = db.getOrdersByCustomerPhone(cleanPhone);
+    const token =
+      customer.status === 'approved'
+        ? signToken({ role: 'Customer', id: customer.id, phone: customer.phone, status: 'approved' }, 30 * 24 * 60 * 60 * 1000)
+        : null;
 
     res.json({
       success: true,
-      message: 'Logged in successfully',
+      message: customer.status === 'approved' ? 'Logged in successfully' : 'Registration pending Admin approval',
       customer,
-      orders
+      orders,
+      token
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -502,33 +822,23 @@ app.get('/api/customer/orders', (req, res) => {
 
 app.put('/api/customer/profile', (req, res) => {
   try {
-    const { phone, name, email, saved_address } = req.body;
+    const { phone, name, email, saved_address, business_name, city, state } = req.body;
     if (!phone) {
       return res.status(400).json({ success: false, error: 'Phone is required' });
     }
     const cleanPhone = String(phone).replace(/[^0-9]/g, '').slice(-10);
-    if (!db.data.customers) db.data.customers = [];
-    let customer = db.data.customers.find(c => 
-      c.phone && c.phone.replace(/[^0-9]/g, '').endsWith(cleanPhone)
-    );
-
+    let customer = db.getCustomerByPhone(cleanPhone);
     if (!customer) {
-      customer = {
-        id: `cust-${Date.now()}`,
-        phone: cleanPhone,
-        name: name || `Customer ${cleanPhone.slice(-4)}`,
-        email: email || '',
-        saved_address: saved_address || null,
-        created_at: new Date().toISOString()
-      };
-      db.data.customers.push(customer);
-    } else {
-      if (name !== undefined) customer.name = name;
-      if (email !== undefined) customer.email = email;
-      if (saved_address !== undefined) customer.saved_address = saved_address;
+      return res.status(404).json({ success: false, error: 'Customer not registered' });
     }
+    if (name !== undefined) customer.name = name;
+    if (email !== undefined) customer.email = email;
+    if (business_name !== undefined) customer.business_name = business_name;
+    if (city !== undefined) customer.city = city;
+    if (state !== undefined) customer.state = state;
+    if (saved_address !== undefined) customer.saved_address = saved_address;
     db.save();
-    res.json({ success: true, customer });
+    res.json({ success: true, customer: db.sanitizeCustomer(customer) });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -566,11 +876,11 @@ app.post('/api/payment/claim', (req, res) => {
   res.json({ success: true, data: payment });
 });
 
-app.get('/api/payments', (req, res) => {
+app.get('/api/payments', requireAdmin, (req, res) => {
   res.json({ success: true, data: db.getPayments() });
 });
 
-app.post('/api/payment/verify', (req, res) => {
+app.post('/api/payment/verify', requireAdmin, (req, res) => {
   const { payment_id, order_number, verified_by, action, rejection_reason } = req.body;
   if (!order_number || !action) {
     return res.status(400).json({ success: false, error: 'Missing order number or action' });
@@ -582,16 +892,16 @@ app.post('/api/payment/verify', (req, res) => {
 // ==========================================
 // 5. PRODUCTION, QC & DISPATCH
 // ==========================================
-app.get('/api/production/jobs', (req, res) => {
+app.get('/api/production/jobs', requireAdmin, (req, res) => {
   res.json({ success: true, data: db.getProductionJobs() });
 });
 
-app.patch('/api/production/jobs/:id', (req, res) => {
+app.patch('/api/production/jobs/:id', requireAdmin, (req, res) => {
   const job = db.updateProductionJob(req.params.id, req.body);
   res.json({ success: true, data: job });
 });
 
-app.post('/api/qc', (req, res) => {
+app.post('/api/qc', requireAdmin, (req, res) => {
   const record = db.saveQcRecord(req.body);
   // If QC passed, advance order to PACKING / READY TO DISPATCH
   if (req.body.status === 'QC Passed') {
@@ -607,7 +917,7 @@ app.post('/api/qc', (req, res) => {
   res.json({ success: true, data: record });
 });
 
-app.post('/api/dispatch', (req, res) => {
+app.post('/api/dispatch', requireAdmin, (req, res) => {
   const shipment = db.saveShipment(req.body);
   db.updateOrder(req.body.order_number, {
     order_status: 'DISPATCHED',
@@ -633,7 +943,7 @@ app.get('/api/design-proofs/:orderNumber', (req, res) => {
   res.json({ success: true, data: proofs[0] || null });
 });
 
-app.post('/api/design-proofs', (req, res) => {
+app.post('/api/design-proofs', requireAdmin, (req, res) => {
   const proof = db.saveDesignProof(req.body);
   db.updateOrder(req.body.order_number, { order_status: 'DESIGN APPROVAL' });
   db.logAudit({
@@ -673,7 +983,7 @@ app.post('/api/design-proofs/:orderNumber/customer-action', (req, res) => {
 // ==========================================
 // 7. AI PRODUCT LISTING GENERATOR
 // ==========================================
-app.post('/api/ai/generate-listing', async (req, res) => {
+app.post('/api/ai/generate-listing', requireAdmin, async (req, res) => {
   try {
     const listing = await aiService.generateListing(req.body);
     res.json({ success: true, data: listing });
@@ -685,11 +995,11 @@ app.post('/api/ai/generate-listing', async (req, res) => {
 // ==========================================
 // 8. CATALOG AUTO-SYNC
 // ==========================================
-app.get('/api/catalog/status', (req, res) => {
+app.get('/api/catalog/status', requireAdmin, (req, res) => {
   res.json({ success: true, data: catalogSync.getSyncStatus() });
 });
 
-app.post('/api/catalog/sync', async (req, res) => {
+app.post('/api/catalog/sync', requireAdmin, async (req, res) => {
   try {
     const customPath = req.body.custom_path || null;
     const result = await catalogSync.syncCatalog(customPath);
@@ -703,22 +1013,31 @@ app.post('/api/catalog/sync', async (req, res) => {
 // 9. SETTINGS, REPORTS & AUDIT LOGS
 // ==========================================
 app.get('/api/settings', (req, res) => {
-  res.json({ success: true, data: db.getSettings() });
+  const isAdmin = Boolean(getAuthenticatedAdmin(req));
+  res.json({
+    success: true,
+    data: isAdmin ? db.getAdminSettingsSafe() : db.getPublicSettings()
+  });
 });
 
-app.put('/api/settings', (req, res) => {
-  const updated = db.updateSettings(req.body);
+app.put('/api/settings', requireAdmin, (req, res) => {
+  const safeUpdates = { ...(req.body || {}) };
+  delete safeUpdates.admin_password_hash;
+  delete safeUpdates.admin_password_salt;
+  delete safeUpdates.auth_secret;
+  delete safeUpdates.admin_pin;
+  const updated = db.updateSettings(safeUpdates);
   db.logAudit({
-    user: 'Studio Admin',
+    user: req.adminUser?.email || 'Studio Admin',
     action: 'Updated Store Settings',
     entity_type: 'Settings',
     entity_id: 'Store',
-    new_value: JSON.stringify(Object.keys(req.body))
+    new_value: JSON.stringify(Object.keys(safeUpdates))
   });
-  res.json({ success: true, data: updated });
+  res.json({ success: true, data: db.getAdminSettingsSafe() });
 });
 
-app.post('/api/settings/test-drive', async (req, res) => {
+app.post('/api/settings/test-drive', requireAdmin, async (req, res) => {
   const { script_url } = req.body;
   if (!script_url) {
     return res.status(400).json({ success: false, error: 'Google Apps Script URL દાખલ કરવી જરૂરી છે (Script URL required)' });
@@ -770,11 +1089,11 @@ app.post('/api/settings/test-drive', async (req, res) => {
   }
 });
 
-app.get('/api/audit-logs', (req, res) => {
+app.get('/api/audit-logs', requireAdmin, (req, res) => {
   res.json({ success: true, data: db.getAuditLogs() });
 });
 
-app.get('/api/reports/summary', (req, res) => {
+app.get('/api/reports/summary', requireAdmin, (req, res) => {
   const orders = db.getOrders();
   const totalRevenue = orders.reduce((sum, o) => sum + (o.grand_total || 0), 0);
   const paidOrders = orders.filter(o => o.payment_status === 'Verified');

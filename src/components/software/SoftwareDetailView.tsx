@@ -18,24 +18,30 @@ import {
   Cpu,
   MessageCircle,
   ExternalLink,
-  ArrowRight
+  ArrowRight,
+  Lock,
+  Clock
 } from 'lucide-react';
 import { SOFTWARE_CATALOG } from '../../data/softwareCatalog';
 import { SoftwareItem } from '../../types/software';
 import { useSettings } from '../../context/SettingsContext';
+import { useCustomerAuth } from '../../context/CustomerAuthContext';
 
 interface SoftwareDetailViewProps {
   item: SoftwareItem;
   onBack: () => void;
   onSelectSoftware: (item: SoftwareItem) => void;
+  onRequireAuth?: () => void;
 }
 
 export const SoftwareDetailView: React.FC<SoftwareDetailViewProps> = ({
   item,
   onBack,
-  onSelectSoftware
+  onSelectSoftware,
+  onRequireAuth
 }) => {
   const { settings } = useSettings();
+  const { isApproved, isPending, isLoggedIn } = useCustomerAuth();
   const [activeShotIdx, setActiveShotIdx] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -298,26 +304,56 @@ export const SoftwareDetailView: React.FC<SoftwareDetailViewProps> = ({
               </div>
             </div>
 
-            {/* Primary Download Button */}
+            {/* Primary Download Button (Strictly Gated for Approved Registered Users) */}
             <div className="space-y-3">
-              <a
-                href={item.downloadUrl}
-                download={item.fileName}
-                onClick={handleDownload}
-                className="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2.5 transition-all"
-              >
-                <Download className="w-5 h-5" />
-                <span>Download {item.fileFormat} ({item.fileSizeText})</span>
-              </a>
+              {isApproved ? (
+                <>
+                  <a
+                    href={item.downloadUrl}
+                    download={item.fileName}
+                    onClick={handleDownload}
+                    className="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2.5 transition-all"
+                  >
+                    <Download className="w-5 h-5" />
+                    <span>Download {item.fileFormat} ({item.fileSizeText})</span>
+                  </a>
 
-              <div className="text-[11px] font-mono text-center text-slate-500 dark:text-slate-400 break-all px-2">
-                Package: {item.fileName}
-              </div>
+                  <div className="text-[11px] font-mono text-center text-slate-500 dark:text-slate-400 break-all px-2">
+                    Package: {item.fileName}
+                  </div>
 
-              {downloadStarted && (
-                <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-semibold flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Your download has started! Follow the installation steps on this page once finished.</span>
+                  {downloadStarted && (
+                    <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-semibold flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>Your download has started! Follow the installation steps on this page once finished.</span>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="space-y-3">
+                  <button
+                    type="button"
+                    onClick={() => onRequireAuth && onRequireAuth()}
+                    className="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-slate-800 via-slate-900 to-slate-800 hover:from-blue-600 hover:to-indigo-600 text-white font-extrabold text-sm shadow-lg flex items-center justify-center gap-2.5 transition-all cursor-pointer"
+                  >
+                    {isPending ? <Clock className="w-5 h-5 text-amber-400" /> : <Lock className="w-5 h-5 text-blue-400" />}
+                    <span>
+                      {isPending
+                        ? 'Approval Pending (Check Status)'
+                        : 'Register / Login to Download'}
+                    </span>
+                  </button>
+                  <div className="p-3.5 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {isPending ? (
+                      <span>
+                        તમારું એકાઉન્ટ એડમિન રિવ્યૂમાં છે. એડમિન અપ્રૂવલ મળ્યા પછી જ <strong>{item.name}</strong> ({item.fileSizeText}) ડાઉનલોડ કરી શકાશે.
+                      </span>
+                    ) : (
+                      <span>
+                        આ સોફ્ટવેર (<strong>{item.fileSizeText}</strong>) ડાઉનલોડ કરવા માટે નવું રજીસ્ટ્રેશન કરવું અને એડમિન અપ્રૂવલ મેળવવું જરૂરી છે. {isLoggedIn ? '' : 'ઉપરના બટન પર ક્લિક કરીને રજીસ્ટર અથવા લોગિન કરો.'}
+                      </span>
+                    )}
+                  </div>
                 </div>
               )}
 

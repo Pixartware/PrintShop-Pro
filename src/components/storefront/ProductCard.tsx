@@ -1,6 +1,7 @@
 import React from 'react';
 import { Product } from '../../types';
-import { Sparkles, Image as ImageIcon, ArrowRight, ShieldCheck, Flame, Layers, Share2 } from 'lucide-react';
+import { useCustomerAuth } from '../../context/CustomerAuthContext';
+import { Sparkles, Image as ImageIcon, ArrowRight, ShieldCheck, Flame, Layers, Share2, Lock } from 'lucide-react';
 
 interface ProductCardProps {
   product: Product;
@@ -9,6 +10,7 @@ interface ProductCardProps {
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect, onShare }) => {
+  const { isApproved } = useCustomerAuth();
   const primaryImg = product.images?.[0] || 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=900&auto=format&fit=crop&q=80';
   const secondaryImg = product.images?.[1] || primaryImg;
   const imageCount = product.images?.length || 1;
@@ -105,19 +107,28 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onSelect, onS
         {/* Price & Action */}
         <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
           <div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="font-bold text-base text-slate-900 dark:text-white">
-                ₹{product.selling_price.toLocaleString('en-IN')}
-              </span>
-              {product.mrp > product.selling_price && (
-                <span className="text-xs text-slate-400 dark:text-slate-500 line-through">
-                  ₹{product.mrp.toLocaleString('en-IN')}
-                </span>
-              )}
-            </div>
-            {product.discount && product.discount > 0 && (
-              <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
-                {product.discount}% OFF
+            {isApproved ? (
+              <>
+                <div className="flex items-baseline gap-1.5">
+                  <span className="font-bold text-base text-slate-900 dark:text-white">
+                    ₹{product.selling_price.toLocaleString('en-IN')}
+                  </span>
+                  {product.mrp > product.selling_price && (
+                    <span className="text-xs text-slate-400 dark:text-slate-500 line-through">
+                      ₹{product.mrp.toLocaleString('en-IN')}
+                    </span>
+                  )}
+                </div>
+                {product.discount && product.discount > 0 && (
+                  <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                    {product.discount}% OFF
+                  </span>
+                )}
+              </>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-full border border-blue-200 dark:border-blue-800">
+                <Lock className="w-3 h-3" />
+                <span>Login for Price</span>
               </span>
             )}
           </div>

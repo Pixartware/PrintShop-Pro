@@ -10,6 +10,10 @@
   },
   "rewrites": [
     {
+      "source": "/studio-control-9x4m",
+      "destination": "/index.html"
+    },
+    {
       "source": "/software/(.*)",
       "destination": "/api/index.js"
     },

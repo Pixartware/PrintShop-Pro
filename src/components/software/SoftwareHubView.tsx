@@ -11,16 +11,21 @@ import {
   CheckCircle2,
   FolderCog,
   Sparkles,
-  X
+  X,
+  Lock,
+  Clock
 } from 'lucide-react';
 import { SOFTWARE_CATALOG, SOFTWARE_CATEGORIES } from '../../data/softwareCatalog';
 import { SoftwareCategory, SoftwareItem } from '../../types/software';
+import { useCustomerAuth } from '../../context/CustomerAuthContext';
 
 interface SoftwareHubViewProps {
   onSelectSoftware: (item: SoftwareItem) => void;
+  onRequireAuth?: () => void;
 }
 
-export const SoftwareHubView: React.FC<SoftwareHubViewProps> = ({ onSelectSoftware }) => {
+export const SoftwareHubView: React.FC<SoftwareHubViewProps> = ({ onSelectSoftware, onRequireAuth }) => {
+  const { isApproved, isPending } = useCustomerAuth();
   const [selectedCategory, setSelectedCategory] = useState<'all' | SoftwareCategory>('all');
   const [selectedSubCategory, setSelectedSubCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -186,24 +191,39 @@ export const SoftwareHubView: React.FC<SoftwareHubViewProps> = ({ onSelectSoftwa
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
 
-            <a
-              href={item.downloadUrl}
-              download={item.fileName}
-              onClick={(e) => handleDownloadClick(e, item)}
-              className="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-700 px-4 py-2.5 rounded-xl shadow-md shadow-blue-600/20 transition-all shrink-0"
-            >
-              {isDownloading ? (
-                <>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
-                  <span>Starting...</span>
-                </>
-              ) : (
-                <>
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download</span>
-                </>
-              )}
-            </a>
+            {isApproved ? (
+              <a
+                href={item.downloadUrl}
+                download={item.fileName}
+                onClick={(e) => handleDownloadClick(e, item)}
+                className="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-700 px-4 py-2.5 rounded-xl shadow-md shadow-blue-600/20 transition-all shrink-0"
+              >
+                {isDownloading ? (
+                  <>
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
+                    <span>Starting...</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download</span>
+                  </>
+                )}
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onRequireAuth) onRequireAuth();
+                }}
+                className="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-slate-800 hover:bg-blue-600 dark:bg-slate-700 dark:hover:bg-blue-600 px-3.5 py-2.5 rounded-xl shadow-xs transition-all shrink-0 cursor-pointer"
+                title={isPending ? 'Admin Approval Pending' : 'Register / Login required to download'}
+              >
+                {isPending ? <Clock className="w-3.5 h-3.5 text-amber-400" /> : <Lock className="w-3.5 h-3.5 text-blue-300" />}
+                <span>{isPending ? 'Pending' : 'Login'}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

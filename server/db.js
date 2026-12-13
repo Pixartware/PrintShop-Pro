@@ -1,10 +1,29 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const BUNDLED_DB_FILE = path.join(__dirname, 'data', 'printshop.json');
 const DB_FILE = process.env.VERCEL
   ? path.join('/tmp', 'printshop.json')
   : BUNDLED_DB_FILE;
+
+function hashSecret(secret, salt = null) {
+  const actualSalt = salt || crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(secret), actualSalt, 32).toString('hex');
+  return { hash, salt: actualSalt };
+}
+
+function verifySecret(secret, expectedHash, salt) {
+  if (!secret || !expectedHash || !salt) return false;
+  try {
+    const derived = crypto.scryptSync(String(secret), salt, 32);
+    const expected = Buffer.from(expectedHash, 'hex');
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
+}
 
 // Default initial state
 const INITIAL_SETTINGS = {
@@ -15,7 +34,6 @@ const INITIAL_SETTINGS = {
   whatsapp_number: "919016671446",
   script_url: "https://script.google.com/macros/s/AKfycbzRwtwNObuYTQXaZA9sOQW8mfArrfosgT2TqoK-s5w8FtYNYwDl6ZaeauhRD_Nz2cF_/exec",
   admin_emails: ["admin@phototoolsai.com", "hitesh@phototoolsai.com", "pixartware@gmail.com"],
-  admin_pin: "1234",
 
   gst_rate: 18,
   shipping_fee: 70,
@@ -381,6 +399,7 @@ class Database {
         const raw = fs.readFileSync(DB_FILE, 'utf-8');
         const parsed = JSON.parse(raw);
         this.data = { ...this.data, ...parsed };
+        this.ensureSecuritySettings();
         return;
       }
 
@@ -388,14 +407,206 @@ class Database {
         const raw = fs.readFileSync(BUNDLED_DB_FILE, 'utf-8');
         const parsed = JSON.parse(raw);
         this.data = { ...this.data, ...parsed };
+        this.ensureSecuritySettings();
         this.save();
         return;
       }
 
+      this.ensureSecuritySettings();
       this.save();
     } catch (err) {
       console.error('Error loading DB file, fallback to defaults:', err);
+      this.ensureSecuritySettings();
     }
+  }
+
+  ensureSecuritySettings() {
+    if (!this.data.settings) this.data.settings = { ...INITIAL_SETTINGS };
+    let changed = false;
+
+    if (!this.data.settings.admin_password_hash || !this.data.settings.admin_password_salt) {
+      const initialPass = process.env.ADMIN_PASSWORD || 'Akshar@3375#Pro';
+      const defaultSalt = process.env.VERCEL ? 'akshar-studio-salt-v1' : null;
+      const { hash, salt } = hashSecret(initialPass, defaultSalt);
+      this.data.settings.admin_password_hash = hash;
+      this.data.settings.admin_password_salt = salt;
+      delete this.data.settings.admin_pin;
+      changed = true;
+    }
+
+    if (!this.data.settings.auth_secret) {
+      this.data.settings.auth_secret =
+        process.env.ADMIN_AUTH_SECRET ||
+        (process.env.VERCEL
+          ? crypto.createHash('sha256').update(this.data.settings.admin_password_hash + ':printshop-pro-session').digest('hex')
+          : crypto.randomBytes(32).toString('hex'));
+      changed = true;
+    }
+
+    if (changed && !process.env.VERCEL) {
+      this.save();
+    }
+  }
+
+  getAuthSecret() {
+    this.ensureSecuritySettings();
+    return process.env.ADMIN_AUTH_SECRET || this.data.settings.auth_secret;
+  }
+
+  verifyAdminCredentials(password) {
+    this.ensureSecuritySettings();
+    if (process.env.ADMIN_PASSWORD && String(password) === process.env.ADMIN_PASSWORD) {
+      return true;
+    }
+    return verifySecret(
+      password,
+      this.data.settings.admin_password_hash,
+      this.data.settings.admin_password_salt
+    );
+  }
+
+  setAdminPassword(newPassword) {
+    const { hash, salt } = hashSecret(newPassword);
+    this.data.settings.admin_password_hash = hash;
+    this.data.settings.admin_password_salt = salt;
+    delete this.data.settings.admin_pin;
+    this.save();
+    return true;
+  }
+
+  getPublicSettings() {
+    const s = this.data.settings || {};
+    return {
+      brand_title: s.brand_title,
+      business_name: s.business_name,
+      tagline: s.tagline,
+      upi_id: s.upi_id,
+      whatsapp_number: s.whatsapp_number,
+      gst_rate: s.gst_rate,
+      shipping_fee: s.shipping_fee,
+      free_shipping_threshold: s.free_shipping_threshold,
+      order_prefix: s.order_prefix
+    };
+  }
+
+  getAdminSettingsSafe() {
+    const s = { ...(this.data.settings || {}) };
+    delete s.admin_password_hash;
+    delete s.admin_password_salt;
+    delete s.auth_secret;
+    delete s.admin_pin;
+    return s;
+  }
+
+  sanitizeCustomer(cust) {
+    if (!cust) return null;
+    const copy = { ...cust };
+    delete copy.pin_hash;
+    delete copy.pin_salt;
+    if (!copy.status) copy.status = 'pending';
+    return copy;
+  }
+
+  getCustomerByPhone(phone) {
+    if (!phone) return null;
+    const cleanPhone = String(phone).replace(/[^0-9]/g, '').slice(-10);
+    if (!cleanPhone) return null;
+    return (this.data.customers || []).find(
+      c => c.phone && c.phone.replace(/[^0-9]/g, '').endsWith(cleanPhone)
+    ) || null;
+  }
+
+  getCustomersForAdmin() {
+    const list = (this.data.customers || []).map(c => this.sanitizeCustomer(c));
+    const rank = { pending: 0, approved: 1, rejected: 2 };
+    return list.sort((a, b) => {
+      const ra = rank[a.status || 'pending'] ?? 1;
+      const rb = rank[b.status || 'pending'] ?? 1;
+      if (ra !== rb) return ra - rb;
+      return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+    });
+  }
+
+  registerCustomer({ name, phone, email, business_name, city, state, purpose, pin }) {
+    if (!this.data.customers) this.data.customers = [];
+    const cleanPhone = String(phone).replace(/[^0-9]/g, '').slice(-10);
+    const existing = this.getCustomerByPhone(cleanPhone);
+
+    const { hash, salt } = hashSecret(pin || cleanPhone.slice(-4));
+    const now = new Date().toISOString();
+
+    if (existing) {
+      if (existing.status === 'approved') {
+        return { alreadyApproved: true, customer: this.sanitizeCustomer(existing) };
+      }
+      existing.name = name;
+      if (email) existing.email = email;
+      if (business_name !== undefined) existing.business_name = business_name;
+      if (city !== undefined) existing.city = city;
+      if (state !== undefined) existing.state = state;
+      if (purpose !== undefined) existing.purpose = purpose;
+      existing.pin_hash = hash;
+      existing.pin_salt = salt;
+      existing.status = 'pending';
+      existing.approval_note = '';
+      existing.updated_at = now;
+      this.save();
+      return { alreadyApproved: false, customer: this.sanitizeCustomer(existing) };
+    }
+
+    const cust = {
+      id: `cust-${Date.now()}`,
+      name,
+      phone: cleanPhone,
+      email: email || '',
+      business_name: business_name || '',
+      city: city || '',
+      state: state || '',
+      purpose: purpose || 'Both',
+      status: 'pending',
+      pin_hash: hash,
+      pin_salt: salt,
+      saved_address: city || state ? { street: '', city: city || '', state: state || '', pincode: '', country: 'India' } : null,
+      orders_count: 0,
+      total_spent: 0,
+      created_at: now,
+      updated_at: now
+    };
+    this.data.customers.unshift(cust);
+    this.save();
+    return { alreadyApproved: false, customer: this.sanitizeCustomer(cust) };
+  }
+
+  authenticateCustomer({ phone, pin }) {
+    const cust = this.getCustomerByPhone(phone);
+    if (!cust) return { found: false };
+    if (cust.pin_hash && cust.pin_salt) {
+      const ok = verifySecret(pin, cust.pin_hash, cust.pin_salt);
+      if (!ok) return { found: true, validPin: false };
+    } else if (!pin) {
+      return { found: true, validPin: false };
+    }
+    cust.last_login = new Date().toISOString();
+    this.save();
+    return { found: true, validPin: true, customer: this.sanitizeCustomer(cust) };
+  }
+
+  updateCustomerStatus(idOrPhone, { status, approval_note, reviewed_by }) {
+    if (!this.data.customers) return null;
+    const cleanDigits = String(idOrPhone).replace(/[^0-9]/g, '').slice(-10);
+    const cust = this.data.customers.find(
+      c => c.id === idOrPhone || (cleanDigits && c.phone && c.phone.replace(/[^0-9]/g, '').endsWith(cleanDigits))
+    );
+    if (!cust) return null;
+    cust.status = status;
+    cust.approval_note = approval_note || '';
+    cust.reviewed_by = reviewed_by || 'Studio Admin';
+    cust.updated_at = new Date().toISOString();
+    if (status === 'approved') {
+      cust.approved_at = cust.updated_at;
+    }
+    this.save();
+    return this.sanitizeCustomer(cust);
   }
 
   save() {

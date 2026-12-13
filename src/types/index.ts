@@ -210,6 +210,7 @@ export interface Order {
   tracking_carrier?: string;
   tracking_number?: string;
   tracking_url?: string;
+  local_storage_path?: string;
   created_at: string;
   updated_at?: string;
   timeline?: TimelineItem[];
@@ -268,6 +269,16 @@ export interface CustomerUser {
   name: string;
   phone: string;
   email?: string;
+  business_name?: string;
+  city?: string;
+  state?: string;
+  purpose?: string;
+  status?: 'pending' | 'approved' | 'rejected';
+  approval_note?: string;
+  approved_at?: string;
+  reviewed_by?: string;
+  orders_count?: number;
+  total_spent?: number;
   saved_address?: Address | null;
   created_at?: string;
   last_login?: string;
@@ -281,6 +292,8 @@ export interface CustomerAuthResponse {
   customerName?: string;
   customer?: CustomerUser;
   orders?: Order[];
+  token?: string;
+  pendingApproval?: boolean;
   error?: string;
 }
 

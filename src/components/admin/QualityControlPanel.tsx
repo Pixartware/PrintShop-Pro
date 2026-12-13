@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { adminFetch } from '../../context/AuthContext';
 import { Order } from '../../types';
 import { StatusBadge } from '../common/StatusBadge';
 import { CheckSquare, Check, X, AlertTriangle, ShieldCheck, RefreshCw } from 'lucide-react';
@@ -25,7 +26,7 @@ export const QualityControlPanel: React.FC = () => {
   const loadQcOrders = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/orders');
+      const res = await adminFetch('/api/orders');
       if (res.ok) {
         const data = await res.json();
         const qcOrders = (data.data || []).filter((o: Order) =>
@@ -55,7 +56,7 @@ export const QualityControlPanel: React.FC = () => {
     if (!selectedOrder) return;
     setSubmitting(true);
     try {
-      const res = await fetch('/api/qc', {
+      const res = await adminFetch('/api/qc', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -71,7 +72,7 @@ export const QualityControlPanel: React.FC = () => {
         // If passed, set status to READY TO DISPATCH
         // If rework, set to PRODUCTION
         const newOrderStatus = status === 'QC Passed' ? 'READY TO DISPATCH' : 'PRODUCTION';
-        await fetch(`/api/orders/${selectedOrder.order_number}/status`, {
+        await adminFetch(`/api/orders/${selectedOrder.order_number}/status`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ order_status: newOrderStatus })

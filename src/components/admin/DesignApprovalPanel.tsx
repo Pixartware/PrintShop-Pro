@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { adminFetch } from '../../context/AuthContext';
 import { Order, DesignProof } from '../../types';
 import { StatusBadge } from '../common/StatusBadge';
 import { Palette, UploadCloud, CheckCircle2, RefreshCw, Eye, MessageSquare, AlertCircle } from 'lucide-react';
@@ -17,7 +18,7 @@ export const DesignApprovalPanel: React.FC = () => {
   const loadDesignOrders = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/orders');
+      const res = await adminFetch('/api/orders');
       if (res.ok) {
         const data = await res.json();
         const dOrders = (data.data || []).filter((o: Order) =>
@@ -39,7 +40,7 @@ export const DesignApprovalPanel: React.FC = () => {
     setSelectedOrder(ord);
     setFeedback(null);
     try {
-      const pRes = await fetch(`/api/design-proofs/${ord.order_number}`);
+      const pRes = await adminFetch(`/api/design-proofs/${ord.order_number}`);
       if (pRes.ok) {
         const pData = await pRes.json();
         setProof(pData.data);
@@ -63,7 +64,7 @@ export const DesignApprovalPanel: React.FC = () => {
       // 1. Upload proof image file
       const formData = new FormData();
       formData.append('proof', proofFile);
-      const uploadRes = await fetch('/api/upload-design-proof', {
+      const uploadRes = await adminFetch('/api/upload-design-proof', {
         method: 'POST',
         body: formData
       });
@@ -71,7 +72,7 @@ export const DesignApprovalPanel: React.FC = () => {
       const { url: proofUrl } = await uploadRes.json();
 
       // 2. Save design proof record
-      const proofRes = await fetch('/api/design-proofs', {
+      const proofRes = await adminFetch('/api/design-proofs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useAuth } from '../../context/AuthContext';
+import React, { useState, useEffect } from 'react';
+import { useAuth, adminFetch } from '../../context/AuthContext';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -17,7 +17,6 @@ import {
   Users,
   ShieldCheck,
   LogOut,
-  Bell,
   Lock,
   KeyRound
 } from 'lucide-react';
@@ -35,75 +34,113 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   onExitAdmin,
   children
 }) => {
-  const { user, logout, isAuthenticated, login } = useAuth();
-  const [pinInput, setPinInput] = useState('');
-  const [pinError, setPinError] = useState(false);
+  const { logout, isAuthenticated, checkingSession, loginWithPassword } = useAuth();
+  const [passwordInput, setPasswordInput] = useState('');
+  const [emailInput, setEmailInput] = useState('admin@printshoppro.in');
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [pendingUsersCount, setPendingUsersCount] = useState<number>(0);
 
-  const handlePinSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    adminFetch('/api/admin/users')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.counts?.pending !== undefined) {
+          setPendingUsersCount(d.counts.pending);
+        }
+      })
+      .catch(() => {});
+  }, [isAuthenticated, currentTab]);
+
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const clean = pinInput.trim().toLowerCase();
-    // Authorized passcodes: 3375, akshar3375, craftique, admin
-    if (clean === '3375' || clean === 'akshar3375' || clean === 'craftique' || clean === 'admin' || clean === 'akshar') {
-      login('admin@printshoppro.in', pinInput, 'Admin');
-      setPinError(false);
-      setPinInput('');
+    if (!passwordInput.trim()) return;
+    setSubmitting(true);
+    setPinError(null);
+    const res = await loginWithPassword(passwordInput, emailInput.trim() || 'admin@printshoppro.in');
+    setSubmitting(false);
+    if (res.success) {
+      setPasswordInput('');
     } else {
-      setPinError(true);
+      setPinError(res.error || 'Invalid studio credentials.');
     }
   };
 
-  // SECURE GATE: If not authenticated, require Studio Passcode / PIN
+  if (checkingSession) {
+    return (
+      <div className="min-h-screen bg-[#0F172A] flex items-center justify-center p-4 text-slate-300 text-sm font-semibold">
+        Verifying Studio Admin Session...
+      </div>
+    );
+  }
+
+  // SECURE GATE: Server-verified Studio Admin Authentication
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-[#0F172A] flex items-center justify-center p-4">
         <div className="bg-[#1E293B] border border-slate-700/80 rounded-3xl p-8 max-w-md w-full shadow-2xl text-center space-y-6 animate-scale-in">
-          
-          <div className="w-16 h-16 rounded-full p-1 bg-white border border-slate-700 ring-4 ring-amber-500/30 mx-auto shadow-xl flex items-center justify-center">
-            <img src="/logo.png" alt="Akshar PrintShop Pro" className="w-full h-full object-contain rounded-full" />
+          <div className="w-16 h-16 rounded-2xl p-1.5 bg-white border border-slate-700 ring-4 ring-blue-500/30 mx-auto shadow-xl flex items-center justify-center">
+            <img src="/logo-mark.png" alt="Akshar PrintShop Pro" className="w-full h-full object-contain" />
           </div>
 
           <div>
-            <span className="text-[11px] uppercase font-bold tracking-widest text-amber-400 bg-amber-950/60 px-3 py-1 rounded-full border border-blue-600/40">
-              Studio Workspace
+            <span className="text-[11px] uppercase font-bold tracking-widest text-blue-300 bg-blue-950/60 px-3 py-1 rounded-full border border-blue-600/40">
+              Protected Studio Portal
             </span>
             <h2 className="font-serif text-2xl font-bold text-white mt-3">
               Akshar PrintShop Pro Administration
             </h2>
             <p className="text-xs text-slate-400 mt-1">
-              Authorized studio production staff & administration only.
+              Authorized studio owners &amp; staff only.
             </p>
           </div>
 
-          <form onSubmit={handlePinSubmit} className="space-y-4">
-            <div>
-              <label className="text-xs font-semibold text-slate-300 block text-left mb-1.5 flex items-center gap-1.5">
+          <form onSubmit={handleLoginSubmit} className="space-y-4">
+            <div className="text-left">
+              <label className="text-xs font-semibold text-slate-300 block mb-1.5">
+                Admin Email
+              </label>
+              <input
+                type="email"
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                required
+                className="w-full bg-[#0F172A] border border-slate-600 rounded-xl py-2.5 px-3.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div className="text-left">
+              <label className="text-xs font-semibold text-slate-300 block mb-1.5 flex items-center gap-1.5">
                 <KeyRound className="w-3.5 h-3.5 text-amber-400" />
-                <span>Enter Studio Admin Passcode / PIN</span>
+                <span>Studio Admin Password</span>
               </label>
               <input
                 type="password"
-                placeholder="Enter PIN (e.g. 3375)"
-                value={pinInput}
+                placeholder="Enter Studio Admin Password"
+                value={passwordInput}
                 onChange={(e) => {
-                  setPinInput(e.target.value);
-                  setPinError(false);
+                  setPasswordInput(e.target.value);
+                  setPinError(null);
                 }}
                 autoFocus
-                className="w-full bg-[#0F172A] border border-slate-600 rounded-xl py-3 px-4 text-center text-lg tracking-widest text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 font-mono"
+                required
+                className="w-full bg-[#0F172A] border border-slate-600 rounded-xl py-3 px-4 text-center text-base tracking-wider text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
               />
               {pinError && (
-                <p className="text-xs text-rose-400 mt-1.5 font-medium">
-                  Invalid Studio Passcode. Please enter the authorized PIN.
+                <p className="text-xs text-rose-400 mt-2 font-medium text-center">
+                  {pinError}
                 </p>
               )}
             </div>
 
             <button
               type="submit"
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition-all shadow-md cursor-pointer text-sm flex items-center justify-center gap-2"
+              disabled={submitting}
+              className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl transition-all shadow-md cursor-pointer text-sm flex items-center justify-center gap-2"
             >
               <Lock className="w-4 h-4" />
-              <span>Unlock Studio Workspace</span>
+              <span>{submitting ? 'Verifying...' : 'Unlock Studio Workspace'}</span>
             </button>
           </form>
 
@@ -114,7 +151,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
               className="text-xs text-slate-400 hover:text-white flex items-center justify-center gap-1.5 mx-auto transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5 text-amber-400" />
-              <span>Return to Customer Storefront</span>
+              <span>Return to Storefront</span>
             </button>
           </div>
         </div>
@@ -124,6 +161,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'users', label: 'User Approvals', icon: <Users className="w-4 h-4" />, badge: pendingUsersCount },
     { id: 'orders', label: 'Orders', icon: <ShoppingBag className="w-4 h-4" /> },
     { id: 'payments', label: 'Payments', icon: <CreditCard className="w-4 h-4" /> },
     { id: 'production', label: 'Production', icon: <Wrench className="w-4 h-4" /> },
@@ -134,7 +172,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     { id: 'categories', label: 'Categories', icon: <Layers className="w-4 h-4" /> },
     { id: 'sync', label: 'Catalog Sync', icon: <RefreshCw className="w-4 h-4" /> },
     { id: 'reports', label: 'Reports & Profit', icon: <BarChart3 className="w-4 h-4" /> },
-    { id: 'settings', label: 'Settings', icon: <Settings className="w-4 h-4" /> }
+    { id: 'settings', label: 'Settings & Security', icon: <Settings className="w-4 h-4" /> }
   ];
 
   return (
@@ -144,12 +182,12 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
         {/* Brand bar */}
         <div className="p-5 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-full p-1 bg-white border border-slate-700 ring-2 ring-amber-500/40 flex items-center justify-center shrink-0 shadow-md">
-              <img src="/logo.png" alt="Akshar PrintShop Pro Logo" className="w-full h-full object-contain rounded-full" />
+            <div className="w-12 h-12 rounded-2xl p-1.5 bg-white border border-slate-700 ring-2 ring-blue-500/40 flex items-center justify-center shrink-0 shadow-md">
+              <img src="/logo-mark.png" alt="Akshar PrintShop Pro Logo" className="w-full h-full object-contain" />
             </div>
             <div>
-              <span className="font-serif font-bold text-xl text-white tracking-tight">
-                Akshar PrintShop Pro
+              <span className="font-serif font-bold text-lg text-white tracking-tight">
+                Akshar PrintShop
               </span>
               <span className="block text-[10px] text-amber-400 font-semibold uppercase tracking-wider">
                 Studio Admin
@@ -166,14 +204,21 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
               <button
                 key={item.id}
                 onClick={() => onTabChange(item.id)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                   isActive
                     ? 'bg-blue-600 text-white shadow-sm'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
                 }`}
               >
-                {item.icon}
-                <span>{item.label}</span>
+                <span className="flex items-center gap-3">
+                  {item.icon}
+                  <span>{item.label}</span>
+                </span>
+                {item.badge !== undefined && item.badge > 0 && (
+                  <span className="bg-amber-500 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full">
+                    {item.badge}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -199,7 +244,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl hover:bg-rose-950/40 text-xs font-semibold text-rose-400 hover:text-rose-300 transition-colors cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>Lock & Logout</span>
+            <span>Lock &amp; Logout</span>
           </button>
         </div>
       </aside>
@@ -210,31 +255,19 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
         <header className="bg-white border-b border-slate-200 px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sticky top-0 z-30 shadow-xs">
           <div className="flex items-center gap-3">
             <h1 className="font-serif font-bold text-xl text-slate-900 capitalize">
-              {currentTab === 'sync' ? 'Catalog Synchronization' : currentTab.replace('-', ' ')}
+              {currentTab === 'sync'
+                ? 'Catalog Synchronization'
+                : currentTab === 'users'
+                ? 'User Registrations & Approvals'
+                : currentTab.replace('-', ' ')}
             </h1>
-            <span className="text-[11px] text-slate-500 font-medium hidden sm:inline">
-              • Akshar PrintShop Pro Ahmedabad Studio Workspace
-            </span>
           </div>
 
           {/* Verified Studio Admin Badge & Profile */}
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1.5 bg-blue-50 px-3 py-1.5 rounded-xl border border-blue-200/80 shadow-xs">
               <ShieldCheck className="w-4 h-4 text-blue-700" />
-              <span className="text-xs font-bold text-blue-950">Studio Admin</span>
-            </div>
-
-            <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-              <div className="w-8 h-8 rounded-full bg-blue-700 text-white font-bold flex items-center justify-center text-xs shadow-xs">
-                A
-              </div>
-              <div className="hidden sm:block text-left text-xs">
-                <span className="font-bold text-slate-900 block leading-tight">Akshar (Owner)</span>
-                <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
-                  Studio Active
-                </span>
-              </div>
+              <span className="text-xs font-bold text-blue-950">Secured Session</span>
             </div>
 
             <button
@@ -247,7 +280,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
               title="Lock and Return to Store"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Exit</span>
+              <span className="hidden sm:inline">Lock</span>
             </button>
           </div>
         </header>

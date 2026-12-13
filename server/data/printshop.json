@@ -11,7 +11,6 @@
       "hitesh@phototoolsai.com",
       "pixartware@gmail.com"
     ],
-    "admin_pin": "1234",
     "gst_rate": 18,
     "shipping_fee": 70,
     "free_shipping_threshold": 1000,
@@ -207,20 +206,20 @@
       "custom_options": {
         "sizes": [
           {
-            "name": "12 × 18 inch (Single Side)",
+            "name": "12 \u00d7 18 inch (Single Side)",
             "price_adj": 0,
             "default": true
           },
           {
-            "name": "12 × 18 inch (Both Side)",
+            "name": "12 \u00d7 18 inch (Both Side)",
             "price_adj": 3
           },
           {
-            "name": "13 × 19 inch (Single Side)",
+            "name": "13 \u00d7 19 inch (Single Side)",
             "price_adj": 1
           },
           {
-            "name": "13 × 19 inch (Both Side)",
+            "name": "13 \u00d7 19 inch (Both Side)",
             "price_adj": 4
           },
           {

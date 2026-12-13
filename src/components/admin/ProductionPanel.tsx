@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { adminFetch } from '../../context/AuthContext';
 import { Order } from '../../types';
 import { StatusBadge } from '../common/StatusBadge';
 import { Wrench, Play, Pause, CheckCircle2, Download, ExternalLink, RefreshCw, AlertCircle } from 'lucide-react';
@@ -11,7 +12,7 @@ export const ProductionPanel: React.FC = () => {
   const loadProductionOrders = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/orders');
+      const res = await adminFetch('/api/orders');
       if (res.ok) {
         const data = await res.json();
         // Show orders that are verified, design approved, or in production
@@ -34,7 +35,7 @@ export const ProductionPanel: React.FC = () => {
   const handleUpdateStatus = async (orderNumber: string, newStatus: string) => {
     setUpdatingId(orderNumber);
     try {
-      const res = await fetch(`/api/orders/${orderNumber}/status`, {
+      const res = await adminFetch(`/api/orders/${orderNumber}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ order_status: newStatus })

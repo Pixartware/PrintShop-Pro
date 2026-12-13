@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Product, UploadedPhotoInfo } from '../../types';
 import { useCart } from '../../context/CartContext';
+import { useCustomerAuth } from '../../context/CustomerAuthContext';
 import { 
   Printer, 
   Layers, 
@@ -20,7 +21,9 @@ import {
   ChevronRight, 
   ShieldCheck, 
   Maximize2,
-  X
+  X,
+  Lock,
+  Clock
 } from 'lucide-react';
 
 export interface PrintingServiceCustomizerProps {
@@ -28,6 +31,7 @@ export interface PrintingServiceCustomizerProps {
   onAddedToCart?: () => void;
   onShare?: (product: Product) => void;
   onInstantCheckout?: () => void;
+  onRequireAuth?: () => void;
 }
 
 // Complete pricing matrix provided by Akshar PrintShop Pro
@@ -199,9 +203,11 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
   product,
   onAddedToCart,
   onShare,
-  onInstantCheckout
+  onInstantCheckout,
+  onRequireAuth
 }) => {
   const { addToCart } = useCart();
+  const { isApproved, isPending, isLoggedIn } = useCustomerAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Slideshow State
@@ -299,8 +305,12 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
     setUploadedFiles(prev => prev.filter((_, i) => i !== index));
   };
 
-  // Add to Cart
+  // Add to Cart (Requires Registered + Admin-Approved Customer)
   const handleAddToCart = () => {
+    if (!isApproved) {
+      if (onRequireAuth) onRequireAuth();
+      return;
+    }
     let sizeLabel = `${currentSizeDef.name} (${selectedMediaName})`;
     if (hasLamination) sizeLabel += ` • ${laminationType} Thermal Lamination`;
     if (hasHalfCut) sizeLabel += ` • Kiss-Cut Half Cut`;
@@ -529,7 +539,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                 </div>
               </div>
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                Base ₹{currentSizeDef.baseCost} / sheet
+                {isApproved ? `Base ₹${currentSizeDef.baseCost} / sheet` : '🔒 Registered Rates'}
               </span>
             </div>
 
@@ -563,16 +573,34 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                         )}
                       </div>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        {size.lamination !== null ? `Thermal Lam: +₹${size.lamination}` : 'Lamination: N/A'}
-                        {size.cutting !== null ? ` • Half Cut: +₹${size.cutting}` : ''}
+                        {isApproved ? (
+                          <>
+                            {size.lamination !== null ? `Thermal Lam: +₹${size.lamination}` : 'Lamination: N/A'}
+                            {size.cutting !== null ? ` • Half Cut: +₹${size.cutting}` : ''}
+                          </>
+                        ) : (
+                          <>
+                            {size.lamination !== null ? 'Thermal Lam Supported' : 'Lamination: N/A'}
+                            {size.cutting !== null ? ' • Half Cut Supported' : ''}
+                          </>
+                        )}
                       </p>
                     </div>
 
                     <div className="text-right">
-                      <span className="font-extrabold text-base text-blue-600 dark:text-blue-400">
-                        ₹{size.baseCost}
-                      </span>
-                      <span className="text-[10px] text-slate-400 block font-medium">per sheet</span>
+                      {isApproved ? (
+                        <>
+                          <span className="font-extrabold text-base text-blue-600 dark:text-blue-400">
+                            ₹{size.baseCost}
+                          </span>
+                          <span className="text-[10px] text-slate-400 block font-medium">per sheet</span>
+                        </>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-full border border-blue-200 dark:border-blue-800">
+                          <Lock className="w-3 h-3" />
+                          <span>Login</span>
+                        </span>
+                      )}
                     </div>
                   </button>
                 );
@@ -620,7 +648,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                         </span>
                         {currentSizeDef.lamination !== null ? (
                           <span className="text-[11px] bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-300 px-2.5 py-0.5 rounded-full font-bold">
-                            +₹{currentSizeDef.lamination} / sheet
+                            {isApproved ? `+₹${currentSizeDef.lamination} / sheet` : 'Member Rate'}
                           </span>
                         ) : (
                           <span className="text-[10px] text-slate-400 italic">Not applicable for this size/media</span>
@@ -686,7 +714,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                       </span>
                       {currentSizeDef.cutting !== null ? (
                         <span className="text-[11px] bg-orange-100 dark:bg-orange-950/70 text-orange-800 dark:text-orange-300 px-2.5 py-0.5 rounded-full font-bold">
-                          +₹{currentSizeDef.cutting} / sheet
+                          {isApproved ? `+₹${currentSizeDef.cutting} / sheet` : 'Member Rate'}
                         </span>
                       ) : (
                         <span className="text-[10px] text-slate-400 italic">Available on Sticker Sheet media</span>
@@ -718,7 +746,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                         Full Cut & Creasing / Scoring
                       </span>
                       <span className="text-[11px] bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 px-2.5 py-0.5 rounded-full font-bold">
-                        +₹1.50 / sheet
+                        {isApproved ? '+₹1.50 / sheet' : 'Member Rate'}
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -801,56 +829,82 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                 </div>
               </div>
 
-              {/* Dynamic Calculation Summary Card */}
-              <div className="bg-gradient-to-br from-blue-50/80 to-indigo-50/50 dark:from-slate-800/90 dark:to-blue-950/40 p-4 rounded-2xl border border-blue-200/80 dark:border-blue-900/60 shadow-xs">
-                <div className="space-y-1.5 text-xs">
-                  <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                    <span>Base Print Cost:</span>
-                    <span>₹{baseCost.toFixed(2)}</span>
-                  </div>
-                  {laminationCost > 0 && (
+              {/* Dynamic Calculation Summary Card (Gated for Approved Registered Users) */}
+              {isApproved ? (
+                <div className="bg-gradient-to-br from-blue-50/80 to-indigo-50/50 dark:from-slate-800/90 dark:to-blue-950/40 p-4 rounded-2xl border border-blue-200/80 dark:border-blue-900/60 shadow-xs">
+                  <div className="space-y-1.5 text-xs">
                     <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                      <span>{laminationType} Lamination:</span>
-                      <span>+₹{laminationCost.toFixed(2)}</span>
+                      <span>Base Print Cost:</span>
+                      <span>₹{baseCost.toFixed(2)}</span>
                     </div>
-                  )}
-                  {halfCutCost > 0 && (
-                    <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                      <span>Kiss-Cut (Half Cut):</span>
-                      <span>+₹{halfCutCost.toFixed(2)}</span>
-                    </div>
-                  )}
-                  {fullCutCost > 0 && (
-                    <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                      <span>Full Cut & Creasing:</span>
-                      <span>+₹{fullCutCost.toFixed(2)}</span>
-                    </div>
-                  )}
+                    {laminationCost > 0 && (
+                      <div className="flex justify-between text-slate-600 dark:text-slate-300">
+                        <span>{laminationType} Lamination:</span>
+                        <span>+₹{laminationCost.toFixed(2)}</span>
+                      </div>
+                    )}
+                    {halfCutCost > 0 && (
+                      <div className="flex justify-between text-slate-600 dark:text-slate-300">
+                        <span>Kiss-Cut (Half Cut):</span>
+                        <span>+₹{halfCutCost.toFixed(2)}</span>
+                      </div>
+                    )}
+                    {fullCutCost > 0 && (
+                      <div className="flex justify-between text-slate-600 dark:text-slate-300">
+                        <span>Full Cut &amp; Creasing:</span>
+                        <span>+₹{fullCutCost.toFixed(2)}</span>
+                      </div>
+                    )}
 
-                  <div className="pt-2 border-t border-blue-200 dark:border-slate-700 flex justify-between items-baseline">
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
-                      Unit Cost:
-                    </span>
-                    <span className="font-extrabold text-sm text-slate-900 dark:text-white">
-                      ₹{unitCost.toFixed(2)} / sheet
-                    </span>
-                  </div>
+                    <div className="pt-2 border-t border-blue-200 dark:border-slate-700 flex justify-between items-baseline">
+                      <span className="font-bold text-slate-800 dark:text-slate-200">
+                        Unit Cost:
+                      </span>
+                      <span className="font-extrabold text-sm text-slate-900 dark:text-white">
+                        ₹{unitCost.toFixed(2)} / sheet
+                      </span>
+                    </div>
 
-                  <div className="pt-1 flex justify-between items-baseline">
-                    <span className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
-                      Total Order Amount:
-                    </span>
-                    <div className="text-right">
-                      <span className="font-extrabold text-xl sm:text-2xl text-transparent bg-clip-text bg-gradient-to-r from-orange-500 via-orange-600 to-red-600">
-                        ₹{totalAmount.toLocaleString('en-IN')}
+                    <div className="pt-1 flex justify-between items-baseline">
+                      <span className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                        Total Order Amount:
                       </span>
-                      <span className="text-[10px] text-slate-400 block font-medium">
-                        (₹{unitCost.toFixed(2)} × {quantity} sheets)
-                      </span>
+                      <div className="text-right">
+                        <span className="font-extrabold text-xl sm:text-2xl text-transparent bg-clip-text bg-gradient-to-r from-orange-500 via-orange-600 to-red-600">
+                          ₹{totalAmount.toLocaleString('en-IN')}
+                        </span>
+                        <span className="text-[10px] text-slate-400 block font-medium">
+                          (₹{unitCost.toFixed(2)} × {quantity} sheets)
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
+              ) : (
+                <div className="bg-slate-50 dark:bg-slate-800/70 p-5 rounded-2xl border border-blue-200 dark:border-blue-900/60 text-center space-y-2.5">
+                  <div className="w-10 h-10 mx-auto rounded-full bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                    {isPending ? <Clock className="w-5 h-5 text-amber-500" /> : <Lock className="w-5 h-5" />}
+                  </div>
+                  <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">
+                    {isPending
+                      ? 'Account Pending Admin Approval'
+                      : 'Login / Register to View Printing Prices'}
+                  </h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                    {isPending
+                      ? 'એડમિન અપ્રૂવલ મળ્યા પછી જ પ્રિન્ટિંગ ભાવ અને ઓર્ડરની સુવિધા ખુલશે.'
+                      : 'પ્રિન્ટિંગ ભાવ માત્ર રજીસ્ટર અને એડમિન-અપ્રૂવ્ડ યુઝર્સ જ જોઈ શકે છે.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onRequireAuth && onRequireAuth()}
+                    className="inline-flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm cursor-pointer"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>{isLoggedIn ? 'Check Approval Status' : 'Register / Login'}</span>
+                  </button>
+                </div>
+              )}
 
             </div>
           </div>
@@ -983,45 +1037,74 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
 
           {/* ACTION BUTTONS & CHECKOUT STRIP */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/90 dark:border-slate-800 shadow-md space-y-4 transition-colors">
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div>
-                <span className="text-xs text-slate-500 dark:text-slate-400">Total Calculation:</span>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-2xl sm:text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-orange-500 via-orange-600 to-red-600">
-                    ₹{totalAmount.toLocaleString('en-IN')}
-                  </span>
-                  <span className="text-xs text-slate-500">
-                    (₹{unitCost.toFixed(2)} × {quantity} sheets)
-                  </span>
+            {isApproved ? (
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">Total Calculation:</span>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-2xl sm:text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-orange-500 via-orange-600 to-red-600">
+                      ₹{totalAmount.toLocaleString('en-IN')}
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      (₹{unitCost.toFixed(2)} × {quantity} sheets)
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-0.5">
+                    ✓ Instant Dynamic UPI Verification supported
+                  </p>
                 </div>
-                <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-0.5">
-                  ✓ Instant Dynamic UPI Verification supported
-                </p>
-              </div>
 
-              <div className="flex items-center gap-3 w-full sm:w-auto">
+                <div className="flex items-center gap-3 w-full sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={handleAddToCart}
+                    className="flex-1 sm:flex-none bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-white font-bold py-3.5 px-6 rounded-2xl border border-slate-300 dark:border-slate-700 shadow-xs text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <ShoppingBag className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                    <span>Add to Cart</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleAddToCart();
+                      if (onInstantCheckout) onInstantCheckout();
+                    }}
+                    className="flex-1 sm:flex-none bg-gradient-to-r from-orange-500 via-orange-600 to-red-600 hover:from-orange-600 hover:to-red-700 text-white font-bold py-3.5 px-8 rounded-2xl shadow-lg shadow-orange-500/25 text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>Proceed to UPI Checkout</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white">
+                    {isPending ? <Clock className="w-4 h-4 text-amber-500" /> : <Lock className="w-4 h-4 text-blue-600" />}
+                    <span>
+                      {isPending
+                        ? 'Registration Under Admin Review'
+                        : 'Registration & Admin Approval Required'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    {isPending
+                      ? 'એડમિન અપ્રૂવલ મળ્યા પછી જ તમે પ્રિન્ટિંગ ભાવ જોઈ શકશો અને ઓર્ડર આપી શકશો.'
+                      : 'પ્રિન્ટિંગ ભાવ જોવા અને ઓર્ડર બુક કરવા માટે રજીસ્ટ્રેશન અથવા લોગિન કરવું ફરજિયાત છે.'}
+                  </p>
+                </div>
+
                 <button
                   type="button"
-                  onClick={handleAddToCart}
-                  className="flex-1 sm:flex-none bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-white font-bold py-3.5 px-6 rounded-2xl border border-slate-300 dark:border-slate-700 shadow-xs text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  onClick={() => onRequireAuth && onRequireAuth()}
+                  className="w-full sm:w-auto bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold py-3.5 px-7 rounded-2xl shadow-lg shadow-blue-600/25 text-sm transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
                 >
-                  <ShoppingBag className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                  <span>Add to Cart</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleAddToCart();
-                    if (onInstantCheckout) onInstantCheckout();
-                  }}
-                  className="flex-1 sm:flex-none bg-gradient-to-r from-orange-500 via-orange-600 to-red-600 hover:from-orange-600 hover:to-red-700 text-white font-bold py-3.5 px-8 rounded-2xl shadow-lg shadow-orange-500/25 text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <span>Proceed to UPI Checkout</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <Lock className="w-4 h-4" />
+                  <span>{isLoggedIn ? 'Check Approval Status' : 'Register / Login to Order'}</span>
                 </button>
               </div>
-            </div>
+            )}
 
             {successToast && (
               <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300 rounded-xl text-xs flex items-center gap-2 font-bold animate-in fade-in">

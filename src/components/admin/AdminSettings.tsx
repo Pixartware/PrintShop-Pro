@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { adminFetch } from '../../context/AuthContext';
 import QRCode from 'qrcode';
 import {
   Settings,
@@ -18,7 +19,8 @@ import {
   ChevronUp,
   RefreshCw,
   AlertTriangle,
-  Info
+  Info,
+  Lock
 } from 'lucide-react';
 
 const GOOGLE_SCRIPT_TEMPLATE = `/**
@@ -129,8 +131,39 @@ export const AdminSettings: React.FC = () => {
   const [showScriptModal, setShowScriptModal] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
+  // Admin password change state
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordStatus, setPasswordStatus] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [changingPass, setChangingPass] = useState(false);
+
+  const handleChangeAdminPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordStatus(null);
+    setChangingPass(true);
+    try {
+      const res = await adminFetch('/api/admin/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setPasswordStatus({ ok: true, msg: data.message || 'Studio Admin Password updated successfully!' });
+        setCurrentPassword('');
+        setNewPassword('');
+      } else {
+        setPasswordStatus({ ok: false, msg: data.error || 'Could not update password.' });
+      }
+    } catch {
+      setPasswordStatus({ ok: false, msg: 'Network error updating password.' });
+    } finally {
+      setChangingPass(false);
+    }
+  };
+
   useEffect(() => {
-    fetch('/api/settings')
+    adminFetch('/api/settings')
       .then(r => r.json())
       .then(d => {
         if (d.data) {
@@ -167,7 +200,7 @@ export const AdminSettings: React.FC = () => {
         window.dispatchEvent(new Event('printshoppro_settings_updated'));
       } catch (e) {}
 
-      const res = await fetch('/api/settings', {
+      const res = await adminFetch('/api/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(settings)
@@ -191,7 +224,7 @@ export const AdminSettings: React.FC = () => {
     setTestingDrive(true);
     setDriveTestResult(null);
     try {
-      const res = await fetch('/api/settings/test-drive', {
+      const res = await adminFetch('/api/settings/test-drive', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ script_url: settings.script_url })
@@ -584,6 +617,69 @@ export const AdminSettings: React.FC = () => {
           >
             <Save className="w-4 h-4" />
             <span>{loading ? 'સેવ થઈ રહ્યું છે...' : 'Save Configuration (સેવ કરો)'}</span>
+          </button>
+        </div>
+      </form>
+
+      {/* Section 5: Admin Security & Password */}
+      <form onSubmit={handleChangeAdminPassword} className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200 shadow-xs space-y-4">
+        <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
+          <Lock className="w-4 h-4 text-rose-600" />
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+            Admin Panel Security &amp; Password
+          </h3>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="text-xs font-bold text-slate-900 block mb-1.5">
+              Current Studio Password
+            </label>
+            <input
+              type="password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              required
+              placeholder="Current password"
+              className="w-full bg-white border border-slate-300 rounded-xl p-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-bold text-slate-900 block mb-1.5">
+              New Studio Password (min 8 chars)
+            </label>
+            <input
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              minLength={8}
+              required
+              placeholder="New strong password"
+              className="w-full bg-white border border-slate-300 rounded-xl p-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+        </div>
+
+        {passwordStatus && (
+          <div
+            className={`p-3 rounded-xl text-xs font-bold border ${
+              passwordStatus.ok
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-rose-50 border-rose-200 text-rose-700'
+            }`}
+          >
+            {passwordStatus.msg}
+          </div>
+        )}
+
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={changingPass}
+            className="bg-slate-900 hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-xl text-xs flex items-center gap-2 cursor-pointer transition-colors"
+          >
+            <ShieldCheck className="w-4 h-4" />
+            <span>{changingPass ? 'Updating...' : 'Update Admin Password'}</span>
           </button>
         </div>
       </form>

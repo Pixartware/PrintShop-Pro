@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { adminFetch } from '../../context/AuthContext';
 import { RefreshCw, Folder, HardDrive, CheckCircle2, AlertCircle, Terminal, Play, Sparkles } from 'lucide-react';
 
 export const CatalogSyncPanel: React.FC = () => {
@@ -18,7 +19,7 @@ export const CatalogSyncPanel: React.FC = () => {
 
   const fetchStatus = async () => {
     try {
-      const res = await fetch('/api/catalog/status');
+      const res = await adminFetch('/api/catalog/status');
       if (res.ok) {
         const data = await res.json();
         if (data.data) {
@@ -39,7 +40,7 @@ export const CatalogSyncPanel: React.FC = () => {
     setIsSyncing(true);
     setSyncMessage(null);
     try {
-      const res = await fetch('/api/catalog/sync', {
+      const res = await adminFetch('/api/catalog/sync', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ custom_path: customPath })

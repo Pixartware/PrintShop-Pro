@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { ShoppingBag, Compass, MessageCircle, Menu, X, ArrowRight, User, Sparkles, Printer, Cpu } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
-import { useAuth } from '../../context/AuthContext';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
 import { useSettings } from '../../context/SettingsContext';
 import { ThemeToggle } from './ThemeToggle';
@@ -24,8 +23,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenCustomerAccount
 }) => {
   const { itemCount, setIsCartOpen } = useCart();
-  const { user, isAuthenticated } = useAuth();
-  const { customer, isLoggedIn, orders } = useCustomerAuth();
+  const { customer, isLoggedIn, isApproved, isPending, orders } = useCustomerAuth();
   const { settings } = useSettings();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -125,21 +123,33 @@ export const Navbar: React.FC<NavbarProps> = ({
             {isLoggedIn && customer ? (
               <button
                 type="button"
-                onClick={onOpenCustomerAccount}
-                className="flex items-center gap-1.5 sm:gap-2 text-xs font-semibold py-2 px-3 sm:px-3.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-950 dark:text-blue-200 hover:bg-blue-100 transition-all shadow-xs cursor-pointer"
-                title="View My Orders and Account"
+                onClick={isApproved ? onOpenCustomerAccount : onOpenCustomerAuth}
+                className={`flex items-center gap-1.5 sm:gap-2 text-xs font-semibold py-2 px-3 sm:px-3.5 rounded-full border transition-all shadow-xs cursor-pointer ${
+                  isApproved
+                    ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800 text-blue-950 dark:text-blue-200 hover:bg-blue-100'
+                    : 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 hover:bg-amber-100'
+                }`}
+                title={isApproved ? 'View My Orders and Account' : 'Check Registration Approval Status'}
               >
-                <div className="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center font-bold shrink-0">
+                <div
+                  className={`w-5 h-5 rounded-full text-white text-[10px] flex items-center justify-center font-bold shrink-0 ${
+                    isApproved ? 'bg-blue-600' : 'bg-amber-500'
+                  }`}
+                >
                   {customer.name ? customer.name[0].toUpperCase() : 'C'}
                 </div>
                 <span className="hidden sm:inline max-w-[90px] truncate font-bold">
                   {customer.name || customer.phone.slice(-4)}
                 </span>
-                {orders.length > 0 && (
+                {isPending ? (
+                  <span className="bg-amber-500 text-slate-950 text-[10px] px-1.5 py-0.2 rounded-full font-extrabold">
+                    Pending
+                  </span>
+                ) : orders.length > 0 ? (
                   <span className="bg-orange-500 text-white text-[10px] px-1.5 py-0.2 rounded-full font-bold">
                     {orders.length}
                   </span>
-                )}
+                ) : null}
               </button>
             ) : (
               <button
@@ -148,7 +158,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="flex items-center gap-1.5 text-xs font-semibold py-2 px-3.5 rounded-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-blue-400 transition-all shadow-xs cursor-pointer"
               >
                 <User className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                <span>Login</span>
+                <span>Register / Login</span>
               </button>
             )}
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { adminFetch } from '../../context/AuthContext';
 import { Category } from '../../types';
 import { Layers, Plus, Trash2, Edit3, Check, X, FolderTree } from 'lucide-react';
 
@@ -10,7 +11,7 @@ export const CategoryAdmin: React.FC = () => {
 
   const loadCategories = async () => {
     try {
-      const res = await fetch('/api/categories');
+      const res = await adminFetch('/api/categories');
       if (res.ok) {
         const data = await res.json();
         setCategories(data.data || []);
@@ -65,7 +66,7 @@ export const CategoryAdmin: React.FC = () => {
     }
 
     try {
-      const res = await fetch('/api/categories', {
+      const res = await adminFetch('/api/categories', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(editingCategory)

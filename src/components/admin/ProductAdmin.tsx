@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { adminFetch } from '../../context/AuthContext';
 import { Product } from '../../types';
 import { AiListingModal } from './AiListingModal';
 import {
@@ -31,7 +32,7 @@ export const ProductAdmin: React.FC = () => {
   const loadProducts = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/products');
+      const res = await adminFetch('/api/products');
       if (res.ok) {
         const data = await res.json();
         setProducts(data.data || []);
@@ -84,7 +85,7 @@ export const ProductAdmin: React.FC = () => {
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch('/api/products', {
+      const res = await adminFetch('/api/products', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form)
@@ -101,7 +102,7 @@ export const ProductAdmin: React.FC = () => {
   const handleDeleteProduct = async (id: string) => {
     if (!confirm('Are you sure you want to remove this product from the catalog?')) return;
     try {
-      const res = await fetch(`/api/products/${id}`, { method: 'DELETE' });
+      const res = await adminFetch(`/api/products/${id}`, { method: 'DELETE' });
       if (res.ok) {
         loadProducts();
       }
@@ -118,7 +119,7 @@ export const ProductAdmin: React.FC = () => {
       name: `${prod.name} (Copy)`
     };
     try {
-      const res = await fetch('/api/products', {
+      const res = await adminFetch('/api/products', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(copyPayload)

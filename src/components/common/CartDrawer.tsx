@@ -1,12 +1,15 @@
 import React from 'react';
-import { X, Trash2, Plus, Minus, ArrowRight, ShoppingBag, ShieldCheck } from 'lucide-react';
+import { X, Trash2, Plus, Minus, ArrowRight, ShoppingBag, ShieldCheck, Lock } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { useCustomerAuth } from '../../context/CustomerAuthContext';
 
 interface CartDrawerProps {
   onCheckout: () => void;
+  onRequireAuth?: () => void;
 }
 
-export const CartDrawer: React.FC<CartDrawerProps> = ({ onCheckout }) => {
+export const CartDrawer: React.FC<CartDrawerProps> = ({ onCheckout, onRequireAuth }) => {
+  const { isApproved } = useCustomerAuth();
   const {
     cart,
     isCartOpen,
@@ -164,7 +167,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onCheckout }) => {
                         </div>
 
                         <span className="font-extrabold text-sm text-blue-600 dark:text-blue-400">
-                          ₹{item.total.toLocaleString('en-IN')}
+                          {isApproved ? `₹${item.total.toLocaleString('en-IN')}` : '🔒 Login'}
                         </span>
                       </div>
                     </div>
@@ -177,43 +180,59 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onCheckout }) => {
           {/* Footer Summary & Checkout */}
           {cart.length > 0 && (
             <div className="p-5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 space-y-3">
-              <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
-                <div className="flex justify-between">
-                  <span>Subtotal</span>
-                  <span className="font-semibold text-slate-900 dark:text-white">₹{subtotal.toLocaleString('en-IN')}</span>
-                </div>
-                {discount > 0 && (
-                  <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
-                    <span>Volume Discount (5%)</span>
-                    <span className="font-semibold">-₹{discount.toLocaleString('en-IN')}</span>
+              {isApproved ? (
+                <>
+                  <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                    <div className="flex justify-between">
+                      <span>Subtotal</span>
+                      <span className="font-semibold text-slate-900 dark:text-white">₹{subtotal.toLocaleString('en-IN')}</span>
+                    </div>
+                    {discount > 0 && (
+                      <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
+                        <span>Volume Discount (5%)</span>
+                        <span className="font-semibold">-₹{discount.toLocaleString('en-IN')}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <span>GST (18% Included)</span>
+                      <span className="font-semibold text-slate-900 dark:text-white">₹{tax.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Shipping</span>
+                      <span className="font-semibold text-slate-900 dark:text-white">
+                        {shipping === 0 ? <span className="text-emerald-700 dark:text-emerald-400 uppercase font-bold">FREE</span> : `₹${shipping}`}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm font-bold text-slate-900 dark:text-white pt-2 border-t border-slate-200 dark:border-slate-800">
+                      <span>Grand Total</span>
+                      <span className="text-base text-blue-600 dark:text-blue-400 font-extrabold">₹{grandTotal.toLocaleString('en-IN')}</span>
+                    </div>
                   </div>
-                )}
-                <div className="flex justify-between">
-                  <span>GST (18% Included)</span>
-                  <span className="font-semibold text-slate-900 dark:text-white">₹{tax.toLocaleString('en-IN')}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Shipping</span>
-                  <span className="font-semibold text-slate-900 dark:text-white">
-                    {shipping === 0 ? <span className="text-emerald-700 dark:text-emerald-400 uppercase font-bold">FREE</span> : `₹${shipping}`}
-                  </span>
-                </div>
-                <div className="flex justify-between text-sm font-bold text-slate-900 dark:text-white pt-2 border-t border-slate-200 dark:border-slate-800">
-                  <span>Grand Total</span>
-                  <span className="text-base text-blue-600 dark:text-blue-400 font-extrabold">₹{grandTotal.toLocaleString('en-IN')}</span>
-                </div>
-              </div>
 
-              <button
-                onClick={() => {
-                  setIsCartOpen(false);
-                  onCheckout();
-                }}
-                className="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-blue-600/25 transition-all text-sm group cursor-pointer"
-              >
-                <span>Proceed to Instant UPI Checkout</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </button>
+                  <button
+                    onClick={() => {
+                      setIsCartOpen(false);
+                      onCheckout();
+                    }}
+                    className="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-blue-600/25 transition-all text-sm group cursor-pointer"
+                  >
+                    <span>Proceed to Instant UPI Checkout</span>
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={() => {
+                    setIsCartOpen(false);
+                    if (onRequireAuth) onRequireAuth();
+                    else onCheckout();
+                  }}
+                  className="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-blue-600/25 transition-all text-sm cursor-pointer"
+                >
+                  <Lock className="w-4 h-4" />
+                  <span>Register / Login to View Price &amp; Order</span>
+                </button>
+              )}
 
               <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />

@@ -4,6 +4,7 @@ import { CustomerPhotoUpload } from './CustomerPhotoUpload';
 import { LivePriceCalculator } from './LivePriceCalculator';
 import { InteractivePreview } from './InteractivePreview';
 import { useCart } from '../../context/CartContext';
+import { useCustomerAuth } from '../../context/CustomerAuthContext';
 import { 
   ShoppingBag, 
   Check, 
@@ -21,7 +22,8 @@ import {
   ShieldCheck,
   Shapes,
   Share2,
-  MessageCircle
+  MessageCircle,
+  Lock
 } from 'lucide-react';
 
 import { PrintingServiceCustomizer } from './PrintingServiceCustomizer';
@@ -31,10 +33,12 @@ interface ProductCustomizerProps {
   onAddedToCart?: () => void;
   onShare?: (product: Product) => void;
   onInstantCheckout?: () => void;
+  onRequireAuth?: () => void;
 }
 
-export const ProductCustomizer: React.FC<ProductCustomizerProps> = ({ product, onAddedToCart, onShare, onInstantCheckout }) => {
+export const ProductCustomizer: React.FC<ProductCustomizerProps> = ({ product, onAddedToCart, onShare, onInstantCheckout, onRequireAuth }) => {
   const { addToCart } = useCart();
+  const { isApproved, isPending } = useCustomerAuth();
 
   // Category Detection
   const categoryLower = (product.category || '').toLowerCase();
@@ -59,6 +63,7 @@ export const ProductCustomizer: React.FC<ProductCustomizerProps> = ({ product, o
         onAddedToCart={onAddedToCart}
         onShare={onShare}
         onInstantCheckout={onInstantCheckout}
+        onRequireAuth={onRequireAuth}
       />
     );
   }
@@ -427,6 +432,10 @@ export const ProductCustomizer: React.FC<ProductCustomizerProps> = ({ product, o
 
   const handleAddToCart = () => {
     setErrorMsg(null);
+    if (!isApproved) {
+      if (onRequireAuth) onRequireAuth();
+      return;
+    }
 
     // Mandatory photo check (only enforced when photos are strictly mandatory)
     if (isPhotoMandatory && photos.length === 0) {
@@ -619,21 +628,28 @@ export const ProductCustomizer: React.FC<ProductCustomizerProps> = ({ product, o
                       Custom Size
                     </span>
                     <span className="mt-auto shrink-0 text-[11px] sm:text-xs text-blue-600 dark:text-blue-400 font-medium">
-                      {isStickers ? '12×18 Sheet • ₹125' : 'Enter W × H'}
+                      {!isApproved ? 'Custom Specs' : (isStickers ? '12×18 Sheet • ₹125' : 'Enter W × H')}
                     </span>
                   </button>
                 );
               }
 
               const isSelected = !isCustomSize && selectedSize.name === s.name;
-              let subtitle = s.price_adj === 0 ? 'Base' : s.price_adj > 0 ? `+₹${s.price_adj}` : `-₹${Math.abs(s.price_adj)}`;
-              if (isStickers) {
+              let subtitle = !isApproved ? 'Member Rate' : (s.price_adj === 0 ? 'Base' : s.price_adj > 0 ? `+₹${s.price_adj}` : `-₹${Math.abs(s.price_adj)}`);
+              if (isStickers && isApproved) {
                 if (s.name.includes('1x1')) subtitle = 'Qty 216 • ₹108';
                 else if (s.name.includes('1.5x1.5')) subtitle = 'Qty 96 • ₹108';
                 else if (s.name.includes('2x2')) subtitle = 'Qty 54 • ₹108';
                 else if (s.name.includes('2.5x2.5')) subtitle = 'Qty 35 • ₹108';
                 else if (s.name.includes('3x3')) subtitle = 'Qty 24 • ₹108';
                 else if (s.name.includes('4x4') || s.name.includes('5x5')) subtitle = 'Qty 6 • ₹108';
+              } else if (isStickers && !isApproved) {
+                if (s.name.includes('1x1')) subtitle = 'Qty 216 / sheet';
+                else if (s.name.includes('1.5x1.5')) subtitle = 'Qty 96 / sheet';
+                else if (s.name.includes('2x2')) subtitle = 'Qty 54 / sheet';
+                else if (s.name.includes('2.5x2.5')) subtitle = 'Qty 35 / sheet';
+                else if (s.name.includes('3x3')) subtitle = 'Qty 24 / sheet';
+                else if (s.name.includes('4x4') || s.name.includes('5x5')) subtitle = 'Qty 6 / sheet';
               }
 
               return (
@@ -676,7 +692,7 @@ export const ProductCustomizer: React.FC<ProductCustomizerProps> = ({ product, o
           {isCustomSize && (
             <div className="mt-3 bg-[#F8FAFC] dark:bg-[#0B0F19] p-4 rounded-2xl border border-blue-200/80 dark:border-blue-800/80 space-y-3">
               <span className="text-xs font-bold text-blue-600 dark:text-blue-400 block">
-                {isStickers ? 'Enter Custom Dimensions (12×18 Sheet Basis • ₹0.50 / Sq. Inch):' : 'Enter Exact Dimensions (Studio Custom Sizing):'}
+                {isStickers ? 'Enter Custom Dimensions (12×18 Sheet Basis):' : 'Enter Exact Dimensions (Studio Custom Sizing):'}
               </span>
               <div className="grid grid-cols-3 gap-3">
                 <div>
@@ -721,12 +737,16 @@ export const ProductCustomizer: React.FC<ProductCustomizerProps> = ({ product, o
                   <Sparkles className="w-4 h-4 shrink-0 text-blue-600 dark:text-blue-400 mt-0.5" />
                   <div className="space-y-1">
                     <div className="font-bold text-sm text-blue-950 dark:text-blue-100">
-                      12×18 Sheet Yield: ~{customStickersFitCount} Stickers / Sheet (Sheet Price: ₹{125 + shapeAdj})
+                      12×18 Sheet Yield: ~{customStickersFitCount} Stickers / Sheet {isApproved ? `(Sheet Price: ₹${125 + shapeAdj})` : ''}
                     </div>
                     <p className="leading-relaxed text-blue-900/90 dark:text-blue-200/90">
                       At {customWidth} × {customHeight} {customUnit}, approximately <strong>{customStickersFitCount} custom stickers fit in a standard 12×18 sheet</strong>.
-                      <br />
-                      <strong>12×18 Sheet Price:</strong> {selectedShape === 'Custom Shape' ? '₹125 + ₹30 (Custom Shape) = ₹155' : '₹125 (Round / Square Shape Included)'}.
+                      {isApproved && (
+                        <>
+                          <br />
+                          <strong>12×18 Sheet Price:</strong> {selectedShape === 'Custom Shape' ? '₹125 + ₹30 (Custom Shape) = ₹155' : '₹125 (Round / Square Shape Included)'}.
+                        </>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -744,7 +764,7 @@ export const ProductCustomizer: React.FC<ProductCustomizerProps> = ({ product, o
                 {stickerShapeStepNumber}. Choose Shape
               </label>
               <span className="text-xs sm:text-sm font-semibold text-blue-600 dark:text-blue-400">
-                Selected: {selectedShape} {selectedShape === 'Custom Shape' ? '(+₹30)' : '(Included)'}
+                Selected: {selectedShape} {isApproved ? (selectedShape === 'Custom Shape' ? '(+₹30)' : '(Included)') : ''}
               </span>
             </div>
 
@@ -769,7 +789,7 @@ export const ProductCustomizer: React.FC<ProductCustomizerProps> = ({ product, o
                         </span>
                         {sh.price_adj > 0 ? (
                           <span className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/60 px-2 py-0.5 rounded-md">
-                            +₹{sh.price_adj}
+                            {isApproved ? `+₹${sh.price_adj}` : 'Add-on'}
                           </span>
                         ) : (
                           <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
@@ -809,7 +829,7 @@ export const ProductCustomizer: React.FC<ProductCustomizerProps> = ({ product, o
                 >
                   <span className="w-full truncate font-semibold" title={m.name}>{m.name}</span>
                   <span className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1 shrink-0 font-medium">
-                    {m.price_adj === 0 ? 'Standard' : `+₹${m.price_adj}`}
+                    {!isApproved ? 'Registered Rate' : (m.price_adj === 0 ? 'Standard' : `+₹${m.price_adj}`)}
                   </span>
                 </button>
               );
@@ -839,7 +859,7 @@ export const ProductCustomizer: React.FC<ProductCustomizerProps> = ({ product, o
                   >
                     <span className="truncate flex-1 min-w-0 font-semibold" title={f.name}>{f.name}</span>
                     <span className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 shrink-0 font-medium">
-                      {f.price_adj === 0 ? 'Included' : `+₹${f.price_adj}`}
+                      {!isApproved ? 'Registered Rate' : (f.price_adj === 0 ? 'Included' : `+₹${f.price_adj}`)}
                     </span>
                   </button>
                 );
@@ -1250,7 +1270,9 @@ export const ProductCustomizer: React.FC<ProductCustomizerProps> = ({ product, o
                     </div>
                     <span className="text-xs">{ex.name}</span>
                   </div>
-                  <span className="text-xs font-bold text-blue-600 dark:text-blue-400">+₹{ex.price_adj}</span>
+                  <span className="text-xs font-bold text-blue-600 dark:text-blue-400">
+                    {isApproved ? `+₹${ex.price_adj}` : 'Member Rate'}
+                  </span>
                 </div>
               );
             })}
@@ -1273,29 +1295,42 @@ export const ProductCustomizer: React.FC<ProductCustomizerProps> = ({ product, o
           </div>
         )}
 
-        {/* 9. Final Add to Cart Button */}
+        {/* 9. Final Add to Cart Button (Gated) */}
         <div className="pt-5 border-t border-slate-200 dark:border-slate-800">
-          <button
-            type="button"
-            onClick={handleAddToCart}
-            className="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white font-bold py-4.5 sm:py-5 px-8 rounded-2xl transition-all shadow-xl shadow-blue-900/25 hover:shadow-2xl hover:scale-[1.01] flex items-center justify-center gap-3.5 cursor-pointer text-lg sm:text-xl"
-          >
-            <ShoppingBag className="w-6 h-6 text-amber-200" />
-            <span className="font-bold">
-              Add to Cart • ₹{((Math.max(
-                0,
-                effectiveBasePrice +
-                  sizeAdj +
-                  shapeAdj +
-                  selectedMaterial.price_adj +
-                  (!isStickers ? selectedFinish.price_adj : 0) +
-                  ((isFramingApplicable && selectedFrame) ? selectedFrame.price_adj : 0) +
-                  (customText ? 100 : 0) +
-                  capacityPriceAdj +
-                  extrasCost
-              ) * quantity) * (1 - activeTier.discount_percent / 100)).toLocaleString('en-IN')}
-            </span>
-          </button>
+          {isApproved ? (
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              className="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:via-indigo-700 hover:to-blue-800 text-white font-bold py-4.5 sm:py-5 px-8 rounded-2xl transition-all shadow-xl shadow-blue-900/25 hover:shadow-2xl hover:scale-[1.01] flex items-center justify-center gap-3.5 cursor-pointer text-lg sm:text-xl"
+            >
+              <ShoppingBag className="w-6 h-6 text-amber-200" />
+              <span className="font-bold">
+                Add to Cart • ₹{((Math.max(
+                  0,
+                  effectiveBasePrice +
+                    sizeAdj +
+                    shapeAdj +
+                    selectedMaterial.price_adj +
+                    (!isStickers ? selectedFinish.price_adj : 0) +
+                    ((isFramingApplicable && selectedFrame) ? selectedFrame.price_adj : 0) +
+                    (customText ? 100 : 0) +
+                    capacityPriceAdj +
+                    extrasCost
+                ) * quantity) * (1 - activeTier.discount_percent / 100)).toLocaleString('en-IN')}
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onRequireAuth && onRequireAuth()}
+              className="w-full bg-gradient-to-r from-slate-800 via-slate-900 to-slate-800 hover:from-blue-600 hover:to-indigo-600 text-white font-bold py-4.5 sm:py-5 px-8 rounded-2xl transition-all shadow-xl flex items-center justify-center gap-3 cursor-pointer text-base sm:text-lg"
+            >
+              <Lock className="w-5 h-5 text-blue-400" />
+              <span>
+                {isPending ? 'Pending Admin Approval (Check Status)' : 'Register / Login to View Price & Order'}
+              </span>
+            </button>
+          )}
           {onShare && (
             <div className="mt-3 flex items-center justify-center">
               <button

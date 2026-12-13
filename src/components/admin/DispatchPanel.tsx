@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { adminFetch } from '../../context/AuthContext';
 import { Order } from '../../types';
 import { StatusBadge } from '../common/StatusBadge';
 import { Truck, Printer, CheckCircle, ExternalLink, RefreshCw, Box } from 'lucide-react';
@@ -28,7 +29,7 @@ export const DispatchPanel: React.FC = () => {
   const loadDispatchOrders = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/orders');
+      const res = await adminFetch('/api/orders');
       if (res.ok) {
         const data = await res.json();
         const dOrders = (data.data || []).filter((o: Order) =>
@@ -72,7 +73,7 @@ export const DispatchPanel: React.FC = () => {
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/dispatch', {
+      const res = await adminFetch('/api/dispatch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
