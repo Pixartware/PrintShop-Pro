@@ -10,6 +10,14 @@
   },
   "rewrites": [
     {
+      "source": "/software/(.*)",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/software",
+      "destination": "/api/index.js"
+    },
+    {
       "source": "/p/(.*)",
       "destination": "/api/index.js?sku=$1"
     },

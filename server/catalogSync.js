@@ -277,8 +277,9 @@ class CatalogSyncService {
         });
       }
 
-      // Recurse into subdirectories (if they might contain separate products)
+      // Recurse into subdirectories (skip Software & Tools which has its own dedicated portal)
       for (const sd of subDirEntries) {
+        if (sd.name === 'Software & Tools') continue;
         const nextPath = path.join(currentPath, sd.name);
         scanDir(nextPath, [...pathSegments, sd.name]);
       }
@@ -317,7 +318,7 @@ class CatalogSyncService {
       if (sourceDir !== localPublicCatalog && fs.existsSync(sourceDir)) {
         try {
           if (!fs.existsSync(localPublicCatalog)) fs.mkdirSync(localPublicCatalog, { recursive: true });
-          require('child_process').execSync(`rsync -av --delete --exclude '.DS_Store' "${sourceDir}/" "${localPublicCatalog}/"`, { stdio: 'ignore' });
+          require('child_process').execSync(`rsync -av --delete --exclude '.DS_Store' --exclude 'Software & Tools' "${sourceDir}/" "${localPublicCatalog}/"`, { stdio: 'ignore' });
           console.log('[CatalogSync] 🔄 Mirrored source folder into public/catalog-images (add/remove in sync)');
         } catch (mirrorErr) {
           console.warn('[CatalogSync] Notice on mirror to public folder:', mirrorErr.message);
@@ -527,7 +528,7 @@ class CatalogSyncService {
     try {
       this.watcher = fs.watch(targetPath, { recursive: true }, (eventType, filename) => {
         if (!filename) return;
-        if (filename.startsWith('.') || filename.includes('.DS_Store') || filename.includes('Thumbs.db')) {
+        if (filename.startsWith('.') || filename.includes('.DS_Store') || filename.includes('Thumbs.db') || filename.includes('Software & Tools')) {
           return;
         }
 

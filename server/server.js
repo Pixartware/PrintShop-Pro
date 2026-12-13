@@ -965,6 +965,110 @@ function renderProductShareHtml(req, res, targetSku) {
   return res.send(html);
 }
 
+// Software Hub & Individual Software Share Renderer
+let softwareOgCache = null;
+function getSoftwareOgMap() {
+  if (softwareOgCache) return softwareOgCache;
+  try {
+    const p = path.join(__dirname, 'data', 'software_og.json');
+    if (fs.existsSync(p)) {
+      softwareOgCache = JSON.parse(fs.readFileSync(p, 'utf8'));
+      return softwareOgCache;
+    }
+  } catch (e) {}
+  return {};
+}
+
+function renderSoftwareShareHtml(req, res) {
+  const slug = String(req.params?.slug || req.query?.software || '').trim().toLowerCase();
+  const host = req.get('x-forwarded-host') || req.get('host') || 'printshop-pro.vercel.app';
+  const proto = req.get('x-forwarded-proto') || 'https';
+  const baseUrl = `${proto}://${host}`;
+
+  const ogMap = getSoftwareOgMap();
+  const sw = slug ? ogMap[slug] : null;
+
+  const title = sw
+    ? `${sw.name} (${sw.platform}) — Akshar PrintShop Pro Software Hub`
+    : 'Software & Automation Tools — Akshar PrintShop Pro';
+  const description = sw
+    ? `${sw.tagline}. ${sw.shortDescription} (${sw.fileSizeText})`
+    : 'Download desktop apps for macOS & Windows plus 40 one-click macOS Finder Quick Actions from Akshar PrintShop Pro.';
+  let imageUrl = sw?.image ? `${baseUrl}${sw.image}` : `${baseUrl}/og-banner.jpg`;
+  const canonicalUrl = sw ? `${baseUrl}/software/${encodeURIComponent(slug)}` : `${baseUrl}/software`;
+  const imageType = imageUrl.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+
+  try {
+    const u = new URL(imageUrl);
+    u.pathname = u.pathname.split('/').map(seg => encodeURIComponent(decodeURIComponent(seg))).join('/');
+    imageUrl = u.toString();
+  } catch (e) {
+    imageUrl = imageUrl.replace(/ /g, '%20');
+  }
+
+  let html = '';
+  const candidatePaths = [
+    path.join(__dirname, 'template.html'),
+    path.join(__dirname, '..', 'dist', 'index.html'),
+    path.join(process.cwd(), 'dist', 'index.html'),
+    path.join(__dirname, '..', 'index.html'),
+    path.join(process.cwd(), 'index.html')
+  ];
+  for (const cand of candidatePaths) {
+    try {
+      if (fs.existsSync(cand) && fs.statSync(cand).isFile()) {
+        html = fs.readFileSync(cand, 'utf8');
+        if (html && html.includes('<!DOCTYPE html>')) break;
+      }
+    } catch (e) {}
+  }
+
+  if (!html) {
+    return res.status(200).send(`<!DOCTYPE html><html><head><meta charset="utf-8"/><title>${title}</title><meta property="og:title" content="${title}"/><meta property="og:image" content="${imageUrl}"/><meta property="og:description" content="${description}"/></head><body><div id="root"></div></body></html>`);
+  }
+
+  html = html.replace(/<title>.*?<\/title>/i, `<title>${title}</title>`);
+  html = html.replace(/<link\s+rel=["']canonical["'][^>]*>/i, `<link rel="canonical" href="${canonicalUrl}" />`);
+  html = html.replace(/<meta\s+name=["']description["'][^>]*>/i, `<meta name="description" content="${description}" />`);
+  html = html.replace(/<meta\s+property=["']og:url["'][^>]*>/i, `<meta property="og:url" content="${canonicalUrl}" />`);
+  html = html.replace(/<meta\s+property=["']og:title["'][^>]*>/i, `<meta property="og:title" content="${title}" />`);
+  html = html.replace(/<meta\s+property=["']og:description["'][^>]*>/i, `<meta property="og:description" content="${description}" />`);
+
+  const ogImageBlock = `
+    <meta property="og:image" content="${imageUrl}" />
+    <meta property="og:image:url" content="${imageUrl}" />
+    <meta property="og:image:secure_url" content="${imageUrl}" />
+    <meta property="og:image:width" content="1440" />
+    <meta property="og:image:height" content="900" />
+    <meta property="og:image:type" content="${imageType}" />
+    <meta property="og:image:alt" content="${sw ? sw.name : 'Akshar PrintShop Pro Software Hub'}" />
+    <meta itemprop="image" content="${imageUrl}" />
+    <link rel="image_src" href="${imageUrl}" />`;
+
+  html = html.replace(/<meta\s+property=["']og:image:url["'][^>]*>/gi, '');
+  html = html.replace(/<meta\s+property=["']og:image:secure_url["'][^>]*>/gi, '');
+  html = html.replace(/<meta\s+property=["']og:image:type["'][^>]*>/gi, '');
+  html = html.replace(/<meta\s+property=["']og:image:width["'][^>]*>/gi, '');
+  html = html.replace(/<meta\s+property=["']og:image:height["'][^>]*>/gi, '');
+  html = html.replace(/<meta\s+property=["']og:image:alt["'][^>]*>/gi, '');
+  html = html.replace(/<meta\s+itemprop=["']image["'][^>]*>/gi, '');
+  html = html.replace(/<link\s+rel=["']image_src["'][^>]*>/gi, '');
+  html = html.replace(/<meta\s+property=["']og:image["'][^>]*>/gi, ogImageBlock.trim());
+
+  html = html.replace(/<meta\s+name=["']twitter:title["'][^>]*>/i, `<meta name="twitter:title" content="${title}" />`);
+  html = html.replace(/<meta\s+name=["']twitter:description["'][^>]*>/i, `<meta name="twitter:description" content="${description}" />`);
+  html = html.replace(/<meta\s+name=["']twitter:image["'][^>]*>/i, `<meta name="twitter:image" content="${imageUrl}" />`);
+  html = html.replace(/<meta\s+name=["']twitter:url["'][^>]*>/i, `<meta name="twitter:url" content="${canonicalUrl}" />`);
+
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300');
+  return res.send(html);
+}
+
+app.get(['/software', '/software/:slug'], (req, res) => {
+  return renderSoftwareShareHtml(req, res);
+});
+
 // Product share routes for WhatsApp / Facebook / Twitter and direct visits
 app.get(['/p/:sku', '/product/:sku', '/share/:sku', '/api/share', '/api/share/:sku'], (req, res) => {
   return renderProductShareHtml(req, res);

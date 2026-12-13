@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShoppingBag, Compass, MessageCircle, Menu, X, ArrowRight, User, Sparkles, Printer } from 'lucide-react';
+import { ShoppingBag, Compass, MessageCircle, Menu, X, ArrowRight, User, Sparkles, Printer, Cpu } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
@@ -81,10 +81,23 @@ export const Navbar: React.FC<NavbarProps> = ({
           <nav className="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-600 dark:text-slate-300">
             <button
               onClick={() => onNavigate('home')}
-              className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className={`hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-1.5 cursor-pointer ${
+                currentView === 'home' ? 'text-blue-600 dark:text-blue-400 font-bold' : ''
+              }`}
             >
               <Printer className="w-4 h-4 text-blue-600" />
               <span>Print Configurator</span>
+            </button>
+            <button
+              onClick={() => onNavigate('software')}
+              className={`hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-1.5 cursor-pointer ${
+                currentView === 'software' || currentView === 'software-detail'
+                  ? 'text-blue-600 dark:text-blue-400 font-bold'
+                  : ''
+              }`}
+            >
+              <Cpu className="w-4 h-4 text-indigo-500" />
+              <span>Software &amp; Tools</span>
             </button>
             <button
               onClick={() => onNavigate('track')}
@@ -140,6 +153,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
 
             <button
+              onClick={() => onNavigate('software')}
+              className={`hidden sm:flex lg:hidden items-center gap-1.5 text-xs font-semibold py-2 px-3 rounded-full transition-colors cursor-pointer ${
+                currentView === 'software' || currentView === 'software-detail'
+                  ? 'bg-blue-100 dark:bg-blue-950/80 text-blue-900 dark:text-blue-200 font-bold'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
+              }`}
+            >
+              <Cpu className="w-4 h-4 text-indigo-500" />
+              <span>Software</span>
+            </button>
+
+            <button
               onClick={() => onNavigate('track')}
               className={`hidden sm:flex lg:hidden items-center gap-1.5 text-xs font-semibold py-2 px-3.5 rounded-full transition-colors cursor-pointer ${
                 currentView === 'track'
@@ -190,6 +215,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <Printer className="w-4 h-4 text-blue-600" />
               <span>Custom Printing Configurator</span>
+            </button>
+
+            <button
+              onClick={() => {
+                onNavigate('software');
+                setMobileMenuOpen(false);
+              }}
+              className="w-full text-left py-2 px-3 rounded-xl text-sm font-semibold text-slate-800 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-800 flex items-center gap-2"
+            >
+              <Cpu className="w-4 h-4 text-indigo-500" />
+              <span>Software &amp; Tools (Mac / Win / Quick Actions)</span>
             </button>
 
             <button
