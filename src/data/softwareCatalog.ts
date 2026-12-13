@@ -632,11 +632,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Audio Trim.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "144 KB",
-    "iconUrl": "/software-assets/quick-actions/audio-trim.png",
+    "iconUrl": "/software-assets/quick-actions/audio-trim.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/audio-trim.png",
-        "caption": "Audio Trim — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/audio-trim.jpg",
+        "caption": "Audio Trim — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Audio.Trim.workflow.zip",
@@ -674,11 +674,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "BeatMarkx.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "3.11 MB",
-    "iconUrl": "/software-assets/quick-actions/beatmarkx.png",
+    "iconUrl": "/software-assets/quick-actions/beatmarkx.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/beatmarkx.png",
-        "caption": "BeatMarkx — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/beatmarkx.jpg",
+        "caption": "BeatMarkx — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/BeatMarkx.workflow.zip",
@@ -716,11 +716,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Clip Replace.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "3.61 MB",
-    "iconUrl": "/software-assets/quick-actions/clip-replace.png",
+    "iconUrl": "/software-assets/quick-actions/clip-replace.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/clip-replace.png",
-        "caption": "Clip Replace (FCP) — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/clip-replace.jpg",
+        "caption": "Clip Replace (FCP) — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Clip.Replace.workflow.zip",
@@ -758,11 +758,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Compress.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "1.61 MB",
-    "iconUrl": "/software-assets/quick-actions/compress.png",
+    "iconUrl": "/software-assets/quick-actions/compress.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/compress.png",
-        "caption": "Clean & Zip (BetterZip) — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/compress.jpg",
+        "caption": "Clean & Zip (BetterZip) — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Compress.workflow.zip",
@@ -800,11 +800,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Conver & Trim Audio.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "173 KB",
-    "iconUrl": "/software-assets/quick-actions/conver-and-trim-audio.png",
+    "iconUrl": "/software-assets/quick-actions/conver-and-trim-audio.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/conver-and-trim-audio.png",
-        "caption": "Convert & Trim Audio — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/conver-and-trim-audio.jpg",
+        "caption": "Convert & Trim Audio — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Conver.and.Trim.Audio.workflow.zip",
@@ -842,11 +842,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Conver to MP3.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "1.49 MB",
-    "iconUrl": "/software-assets/quick-actions/conver-to-mp3.png",
+    "iconUrl": "/software-assets/quick-actions/conver-to-mp3.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/conver-to-mp3.png",
-        "caption": "Convert to MP3 — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/conver-to-mp3.jpg",
+        "caption": "Convert to MP3 — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Conver.to.MP3.workflow.zip",
@@ -884,11 +884,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Convert JPG.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "486 KB",
-    "iconUrl": "/software-assets/quick-actions/convert-jpg.png",
+    "iconUrl": "/software-assets/quick-actions/convert-jpg.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/convert-jpg.png",
-        "caption": "Convert to JPG — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/convert-jpg.jpg",
+        "caption": "Convert to JPG — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Convert.JPG.workflow.zip",
@@ -926,11 +926,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Convert to PDF.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "267 KB",
-    "iconUrl": "/software-assets/quick-actions/convert-to-pdf.png",
+    "iconUrl": "/software-assets/quick-actions/convert-to-pdf.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/convert-to-pdf.png",
-        "caption": "Convert to PDF — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/convert-to-pdf.jpg",
+        "caption": "Convert to PDF — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Convert.to.PDF.workflow.zip",
@@ -968,11 +968,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Convert to Rupees in Words.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "175 KB",
-    "iconUrl": "/software-assets/quick-actions/convert-to-rupees-in-words.png",
+    "iconUrl": "/software-assets/quick-actions/convert-to-rupees-in-words.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/convert-to-rupees-in-words.png",
-        "caption": "Convert to Rupees in Words — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/convert-to-rupees-in-words.jpg",
+        "caption": "Convert to Rupees in Words — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Convert.to.Rupees.in.Words.workflow.zip",
@@ -1010,11 +1010,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Convert to WAV.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "2.06 MB",
-    "iconUrl": "/software-assets/quick-actions/convert-to-wav.png",
+    "iconUrl": "/software-assets/quick-actions/convert-to-wav.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/convert-to-wav.png",
-        "caption": "Convert to WAV — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/convert-to-wav.jpg",
+        "caption": "Convert to WAV — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Convert.to.WAV.workflow.zip",
@@ -1052,11 +1052,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Encode YIF.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "2.44 MB",
-    "iconUrl": "/software-assets/quick-actions/encode-yif.png",
+    "iconUrl": "/software-assets/quick-actions/encode-yif.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/encode-yif.png",
-        "caption": "Encode YIF (Social Video) — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/encode-yif.jpg",
+        "caption": "Encode YIF (Social Video) — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Encode.YIF.workflow.zip",
@@ -1094,11 +1094,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Extract JPGs from PDF.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "2.10 MB",
-    "iconUrl": "/software-assets/quick-actions/extract-jpgs-from-pdf.png",
+    "iconUrl": "/software-assets/quick-actions/extract-jpgs-from-pdf.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/extract-jpgs-from-pdf.png",
-        "caption": "Extract JPGs from PDF — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/extract-jpgs-from-pdf.jpg",
+        "caption": "Extract JPGs from PDF — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Extract.JPGs.from.PDF.workflow.zip",
@@ -1136,11 +1136,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Extract.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "1.64 MB",
-    "iconUrl": "/software-assets/quick-actions/extract.png",
+    "iconUrl": "/software-assets/quick-actions/extract.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/extract.png",
-        "caption": "Extract & Trash Archive — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/extract.jpg",
+        "caption": "Extract & Trash Archive — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Extract.workflow.zip",
@@ -1178,11 +1178,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "FCP BeatMark.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "3.90 MB",
-    "iconUrl": "/software-assets/quick-actions/fcp-beatmark.png",
+    "iconUrl": "/software-assets/quick-actions/fcp-beatmark.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/fcp-beatmark.png",
-        "caption": "FCP BeatMark — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/fcp-beatmark.jpg",
+        "caption": "FCP BeatMark — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/FCP.BeatMark.workflow.zip",
@@ -1220,11 +1220,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "FCPx Clip Syncs.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "137 KB",
-    "iconUrl": "/software-assets/quick-actions/fcpx-clip-syncs.png",
+    "iconUrl": "/software-assets/quick-actions/fcpx-clip-syncs.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/fcpx-clip-syncs.png",
-        "caption": "FCPx Clip Syncs — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/fcpx-clip-syncs.jpg",
+        "caption": "FCPx Clip Syncs — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/FCPx.Clip.Syncs.workflow.zip",
@@ -1262,11 +1262,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "FCPx Scene Cut.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "3.91 MB",
-    "iconUrl": "/software-assets/quick-actions/fcpx-scene-cut.png",
+    "iconUrl": "/software-assets/quick-actions/fcpx-scene-cut.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/fcpx-scene-cut.png",
-        "caption": "FCPx Scene Cut — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/fcpx-scene-cut.jpg",
+        "caption": "FCPx Scene Cut — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/FCPx.Scene.Cut.workflow.zip",
@@ -1304,11 +1304,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Flipkart Image.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "551 KB",
-    "iconUrl": "/software-assets/quick-actions/flipkart-image.png",
+    "iconUrl": "/software-assets/quick-actions/flipkart-image.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/flipkart-image.png",
-        "caption": "Flipkart Image Batcher — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/flipkart-image.jpg",
+        "caption": "Flipkart Image Batcher — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Flipkart.Image.workflow.zip",
@@ -1346,11 +1346,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Image Convert.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "4.08 MB",
-    "iconUrl": "/software-assets/quick-actions/image-convert.png",
+    "iconUrl": "/software-assets/quick-actions/image-convert.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/image-convert.png",
-        "caption": "Image Convert (Multi-Format) — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/image-convert.jpg",
+        "caption": "Image Convert (Multi-Format) — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Image.Convert.workflow.zip",
@@ -1388,11 +1388,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Image To Icons.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "1.63 MB",
-    "iconUrl": "/software-assets/quick-actions/image-to-icons.png",
+    "iconUrl": "/software-assets/quick-actions/image-to-icons.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/image-to-icons.png",
-        "caption": "Image to ICNS Icon — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/image-to-icons.jpg",
+        "caption": "Image to ICNS Icon — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Image.To.Icons.workflow.zip",
@@ -1430,11 +1430,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Move.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "280 KB",
-    "iconUrl": "/software-assets/quick-actions/move.png",
+    "iconUrl": "/software-assets/quick-actions/move.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/move.png",
-        "caption": "Quick Copy / Move — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/move.jpg",
+        "caption": "Quick Copy / Move — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Move.workflow.zip",
@@ -1472,11 +1472,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Organaze Folder.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "1.54 MB",
-    "iconUrl": "/software-assets/quick-actions/organaze-folder.png",
+    "iconUrl": "/software-assets/quick-actions/organaze-folder.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/organaze-folder.png",
-        "caption": "Organize Folder by Year/Month — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/organaze-folder.jpg",
+        "caption": "Organize Folder by Year/Month — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Organaze.Folder.workflow.zip",
@@ -1514,11 +1514,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Organize Files.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "2.01 MB",
-    "iconUrl": "/software-assets/quick-actions/organize-files.png",
+    "iconUrl": "/software-assets/quick-actions/organize-files.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/organize-files.png",
-        "caption": "Organize Files by Type — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/organize-files.jpg",
+        "caption": "Organize Files by Type — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Organize.Files.workflow.zip",
@@ -1556,11 +1556,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Organize by Original Date.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "2.49 MB",
-    "iconUrl": "/software-assets/quick-actions/organize-by-original-date.png",
+    "iconUrl": "/software-assets/quick-actions/organize-by-original-date.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/organize-by-original-date.png",
-        "caption": "Organize by Original Date — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/organize-by-original-date.jpg",
+        "caption": "Organize by Original Date — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Organize.by.Original.Date.workflow.zip",
@@ -1598,11 +1598,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Rename Software Files.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "178 KB",
-    "iconUrl": "/software-assets/quick-actions/rename-software-files.png",
+    "iconUrl": "/software-assets/quick-actions/rename-software-files.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/rename-software-files.png",
-        "caption": "Rename Software Files — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/rename-software-files.jpg",
+        "caption": "Rename Software Files — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Rename.Software.Files.workflow.zip",
@@ -1640,11 +1640,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Rename by Folder.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "1.55 MB",
-    "iconUrl": "/software-assets/quick-actions/rename-by-folder.png",
+    "iconUrl": "/software-assets/quick-actions/rename-by-folder.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/rename-by-folder.png",
-        "caption": "Rename by Parent Folder — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/rename-by-folder.jpg",
+        "caption": "Rename by Parent Folder — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Rename.by.Folder.workflow.zip",
@@ -1682,11 +1682,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Renamer.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "353 KB",
-    "iconUrl": "/software-assets/quick-actions/renamer.png",
+    "iconUrl": "/software-assets/quick-actions/renamer.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/renamer.png",
-        "caption": "Batch Sequential Renamer — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/renamer.jpg",
+        "caption": "Batch Sequential Renamer — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Renamer.workflow.zip",
@@ -1724,11 +1724,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Resize Image Data.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "2.31 MB",
-    "iconUrl": "/software-assets/quick-actions/resize-image-data.png",
+    "iconUrl": "/software-assets/quick-actions/resize-image-data.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/resize-image-data.png",
-        "caption": "Resize Image (Width + Max KB) — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/resize-image-data.jpg",
+        "caption": "Resize Image (Width + Max KB) — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Resize.Image.Data.workflow.zip",
@@ -1766,11 +1766,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Resize Image Folder.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "2.31 MB",
-    "iconUrl": "/software-assets/quick-actions/resize-image-folder.png",
+    "iconUrl": "/software-assets/quick-actions/resize-image-folder.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/resize-image-folder.png",
-        "caption": "Resize Image Folder — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/resize-image-folder.jpg",
+        "caption": "Resize Image Folder — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Resize.Image.Folder.workflow.zip",
@@ -1808,11 +1808,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Resize Image.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "2.14 MB",
-    "iconUrl": "/software-assets/quick-actions/resize-image.png",
+    "iconUrl": "/software-assets/quick-actions/resize-image.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/resize-image.png",
-        "caption": "Quick Resize Image Presets — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/resize-image.jpg",
+        "caption": "Quick Resize Image Presets — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Resize.Image.workflow.zip",
@@ -1850,11 +1850,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Resize JPG.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "511 KB",
-    "iconUrl": "/software-assets/quick-actions/resize-jpg.png",
+    "iconUrl": "/software-assets/quick-actions/resize-jpg.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/resize-jpg.png",
-        "caption": "Resize JPG (1500px / 150KB) — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/resize-jpg.jpg",
+        "caption": "Resize JPG (1500px / 150KB) — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Resize.JPG.workflow.zip",
@@ -1892,11 +1892,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Scene Cut.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "58 KB",
-    "iconUrl": "/software-assets/quick-actions/scene-cut.png",
+    "iconUrl": "/software-assets/quick-actions/scene-cut.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/scene-cut.png",
-        "caption": "Scene Cut Detector — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/scene-cut.jpg",
+        "caption": "Scene Cut Detector — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Scene.Cut.workflow.zip",
@@ -1934,11 +1934,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Short mages.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "247 KB",
-    "iconUrl": "/software-assets/quick-actions/short-mages.png",
+    "iconUrl": "/software-assets/quick-actions/short-mages.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/short-mages.png",
-        "caption": "Sort Images (Short / Dimensions) — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/short-mages.jpg",
+        "caption": "Sort Images (Short / Dimensions) — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Short.mages.workflow.zip",
@@ -1976,11 +1976,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Sort Orientation.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "2.28 MB",
-    "iconUrl": "/software-assets/quick-actions/sort-orientation.png",
+    "iconUrl": "/software-assets/quick-actions/sort-orientation.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/sort-orientation.png",
-        "caption": "Sort by Orientation — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/sort-orientation.jpg",
+        "caption": "Sort by Orientation — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Sort.Orientation.workflow.zip",
@@ -2018,11 +2018,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Sort by Original Date.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "1.89 MB",
-    "iconUrl": "/software-assets/quick-actions/sort-by-original-date.png",
+    "iconUrl": "/software-assets/quick-actions/sort-by-original-date.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/sort-by-original-date.png",
-        "caption": "Sort by Modification Date — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/sort-by-original-date.jpg",
+        "caption": "Sort by Modification Date — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Sort.by.Original.Date.workflow.zip",
@@ -2060,11 +2060,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "ThumbAudio.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "2.02 MB",
-    "iconUrl": "/software-assets/quick-actions/thumbaudio.png",
+    "iconUrl": "/software-assets/quick-actions/thumbaudio.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/thumbaudio.png",
-        "caption": "ThumbAudio Converter — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/thumbaudio.jpg",
+        "caption": "ThumbAudio Converter — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/ThumbAudio.workflow.zip",
@@ -2102,11 +2102,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Toolx Compress.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "2.40 MB",
-    "iconUrl": "/software-assets/quick-actions/toolx-compress.png",
+    "iconUrl": "/software-assets/quick-actions/toolx-compress.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/toolx-compress.png",
-        "caption": "Toolx Smart Compress — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/toolx-compress.jpg",
+        "caption": "Toolx Smart Compress — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Toolx.Compress.workflow.zip",
@@ -2144,11 +2144,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Toolx Extract.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "2.30 MB",
-    "iconUrl": "/software-assets/quick-actions/toolx-extract.png",
+    "iconUrl": "/software-assets/quick-actions/toolx-extract.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/toolx-extract.png",
-        "caption": "Toolx Universal Extract — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/toolx-extract.jpg",
+        "caption": "Toolx Universal Extract — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Toolx.Extract.workflow.zip",
@@ -2186,11 +2186,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "Uninstall with RemoveIt2.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "11 KB",
-    "iconUrl": "/software-assets/quick-actions/uninstall-with-removeit2.png",
+    "iconUrl": "/software-assets/quick-actions/uninstall-with-removeit2.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/uninstall-with-removeit2.png",
-        "caption": "Uninstall with RemoveIt2 — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/uninstall-with-removeit2.jpg",
+        "caption": "Uninstall with RemoveIt2 — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Uninstall.with.RemoveIt2.workflow.zip",
@@ -2228,11 +2228,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "WhatsApp Video.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "301 KB",
-    "iconUrl": "/software-assets/quick-actions/whatsapp-video.png",
+    "iconUrl": "/software-assets/quick-actions/whatsapp-video.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/whatsapp-video.png",
-        "caption": "WhatsApp HD Video Optimizer — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/whatsapp-video.jpg",
+        "caption": "WhatsApp HD Video Optimizer — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/WhatsApp.Video.workflow.zip",
@@ -2270,11 +2270,11 @@ export const SOFTWARE_CATALOG: SoftwareItem[] = [
     "fileName": "🗳️Smart Archive.workflow.zip",
     "fileFormat": "WORKFLOW ZIP",
     "fileSizeText": "268 KB",
-    "iconUrl": "/software-assets/quick-actions/smart-archive.png",
+    "iconUrl": "/software-assets/quick-actions/smart-archive.jpg",
     "screenshots": [
       {
-        "url": "/software-assets/quick-actions/smart-archive.png",
-        "caption": "Smart Archive — macOS Automator Workflow & Script Preview"
+        "url": "/software-assets/quick-actions/smart-archive.jpg",
+        "caption": "Smart Archive — macOS Finder Quick Action Preview"
       }
     ],
     "downloadUrl": "https://github.com/Pixartware/PrintShop-Pro/releases/download/software-v1.0.0/Smart.Archive.workflow.zip",
