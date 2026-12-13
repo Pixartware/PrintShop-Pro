@@ -51,8 +51,8 @@ export const ShareProductModal: React.FC<ShareProductModalProps> = ({
 
   // Format WhatsApp Share Message
   const whatsappMessage = product
-    ? `✨ *Akshar PrintShop Pro Commercial Printing* ✨\n\n🖨️ *${product.name}*\n🏷️ Category: ${product.category}\n💰 Starting at: *₹${product.selling_price.toLocaleString('en-IN')}*\n\n👉 *Configure & Order Online:*\n${shareUrl}\n\n💬 *Direct WhatsApp:* +91 63548 71446`
-    : `✨ *Akshar PrintShop Pro — Commercial Digital Printing* ✨\n\n🖨️ 100 to 350 GSM Papers • Gloss & Velvet Matte Lamination\n🏷️ Precision Kiss-Cut Vinyl Stickers & Labels\n📦 Boutique Packaging, Visiting Cards, Flyers & Booklets\n⚡ Instant Online Customizer & Dynamic UPI QR\n\n👉 *Configure & Order Online:*\n${baseUrl}\n\n💬 *WhatsApp Inquiries:* +91 63548 71446`;
+    ? `✨ *Akshar PrintShop Pro Commercial Printing* ✨\n\n🖨️ *${product.name}*\n🏷️ Category: ${product.category}\n💰 Starting at: *₹${product.selling_price.toLocaleString('en-IN')}*\n\n👉 *Configure & Order Online:*\n${shareUrl}\n\n💬 *Direct WhatsApp:* +91 90166 71446`
+    : `✨ *Akshar PrintShop Pro — Commercial Digital Printing* ✨\n\n🖨️ 100 to 350 GSM Papers • Gloss & Velvet Matte Lamination\n🏷️ Precision Kiss-Cut Vinyl Stickers & Labels\n📦 Boutique Packaging, Visiting Cards, Flyers & Booklets\n⚡ Instant Online Customizer & Dynamic UPI QR\n\n👉 *Configure & Order Online:*\n${baseUrl}\n\n💬 *WhatsApp Inquiries:* +91 90166 71446`;
 
   const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(whatsappMessage)}`;
   const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(product ? `Check out ${product.name} at Akshar PrintShop Pro!` : 'Check out Akshar PrintShop Pro — Commercial Digital Printing!')}`;

@@ -12,7 +12,7 @@ const INITIAL_SETTINGS = {
   brand_title: "Akshar PrintShop Pro",
   tagline: "Commercial Digital Printing & Precision Finishing",
   upi_id: "aksharstudio-2@okicici",
-  whatsapp_number: "916354871446",
+  whatsapp_number: "919016671446",
   script_url: "https://script.google.com/macros/s/AKfycbzRwtwNObuYTQXaZA9sOQW8mfArrfosgT2TqoK-s5w8FtYNYwDl6ZaeauhRD_Nz2cF_/exec",
   admin_emails: ["admin@phototoolsai.com", "hitesh@phototoolsai.com", "pixartware@gmail.com"],
   admin_pin: "1234",

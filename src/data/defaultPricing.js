@@ -4,7 +4,7 @@ export const INITIAL_CONFIG = {
   businessName: "Akshar PrintShop Pro",
   tagline: "Professional & AI-Enhanced Printing Service",
   upiId: "aksharstudio-2@okicici",
-  whatsappNumber: "916354871446",
+  whatsappNumber: "919016671446",
   scriptUrl: "https://script.google.com/macros/s/AKfycbzRwtwNObuYTQXaZA9sOQW8mfArrfosgT2TqoK-s5w8FtYNYwDl6ZaeauhRD_Nz2cF_/exec",
   adminPin: "1234",
   adminEmails: ["admin@phototoolsai.com", "hitesh@phototoolsai.com", "pixartware@gmail.com"],

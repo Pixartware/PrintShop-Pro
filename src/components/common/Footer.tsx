@@ -6,7 +6,7 @@ export const Footer: React.FC<{
   onNavigate: (v: string, p?: string) => void;
 }> = ({ onNavigate }) => {
   const { settings } = useSettings();
-  const cleanPhone = String(settings.whatsapp_number || '916354871446').replace(/[^0-9]/g, '');
+  const cleanPhone = String(settings.whatsapp_number || '919016671446').replace(/[^0-9]/g, '');
   const brandName = settings.brand_title || 'Akshar PrintShop Pro';
   const upiId = settings.upi_id || 'aksharstudio-2@okicici';
 

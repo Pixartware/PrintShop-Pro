@@ -37,7 +37,7 @@ export const OrderSuccessModal: React.FC<OrderSuccessModalProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const cleanPhone = String(settings.whatsapp_number || '916354871446').replace(/[^0-9]/g, '');
+  const cleanPhone = String(settings.whatsapp_number || '919016671446').replace(/[^0-9]/g, '');
   const brandName = settings.business_name || settings.brand_title || 'Akshar PrintShop Pro';
   const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
     `Hello ${brandName}, I have placed Order ${order.order_number} for ₹${order.grand_total.toLocaleString('en-IN')}. Please confirm production.`
@@ -108,7 +108,7 @@ export const OrderSuccessModal: React.FC<OrderSuccessModalProps> = ({
             className="w-full bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800 font-bold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 transition-colors"
           >
             <MessageCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <span>Notify Akshar PrintShop Pro on WhatsApp (+91 63548 71446)</span>
+            <span>Notify Akshar PrintShop Pro on WhatsApp (+91 90166 71446)</span>
           </a>
 
           <button

@@ -210,7 +210,7 @@ class DriveService {
     <div>
       <div class="title">Creaftique</div>
       <div class="meta">Customized Products, Printing & Bespoke Décor</div>
-      <div class="meta">WhatsApp: +91 63548 71446 | Ahmedabad, Gujarat</div>
+      <div class="meta">WhatsApp: +91 90166 71446 | Ahmedabad, Gujarat</div>
     </div>
     <div style="text-align: right;">
       <div style="font-size: 20px; font-weight: bold;">${order.order_number}</div>

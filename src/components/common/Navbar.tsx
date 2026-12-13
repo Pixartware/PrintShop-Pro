@@ -29,7 +29,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const { settings } = useSettings();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const cleanPhone = String(settings.whatsapp_number || '916354871446').replace(/[^0-9]/g, '');
+  const cleanPhone = String(settings.whatsapp_number || '919016671446').replace(/[^0-9]/g, '');
   const brandTitle = settings.brand_title || 'Akshar PrintShop Pro';
   const freeShippingThreshold = settings.free_shipping_threshold || 1000;
 

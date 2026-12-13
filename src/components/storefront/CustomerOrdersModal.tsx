@@ -97,7 +97,7 @@ export const CustomerOrdersModal: React.FC<CustomerOrdersModalProps> = ({
 
   const openWhatsAppSupport = (orderNumber: string) => {
     const brandName = settings.business_name || settings.brand_title || 'Akshar PrintShop Pro';
-    const cleanPhone = String(settings.whatsapp_number || '916354871446').replace(/[^0-9]/g, '');
+    const cleanPhone = String(settings.whatsapp_number || '919016671446').replace(/[^0-9]/g, '');
     const text = encodeURIComponent(
       `Hello ${brandName}, I am ${customer.name || 'Customer'} (+91 ${customer.phone}). Regarding my order ${orderNumber}, please share an update.`
     );

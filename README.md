@@ -128,6 +128,6 @@ npm run sync:watch
 ## 🔐 Configuration
 * **UPI ID:** `aksharstudio-3@okisbii`
 * **Business Name:** `Craftique`
-* **WhatsApp Number:** `916354871446`
+* **WhatsApp Number:** `919016671446`
 * **Admin Emails:** `admin@phototoolsai.com`, `hitesh@phototoolsai.com`
 * **Default Catalog Source:** `/Volumes/STUDIO/AKSHAR/AKSHAR 1TB/AKSHAR SALES/|| Craftique Products`

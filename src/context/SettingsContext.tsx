@@ -21,7 +21,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 
   upi_id: 'aksharstudio-2@okicici',
   business_name: 'Akshar PrintShop Pro',
-  whatsapp_number: '916354871446',
+  whatsapp_number: '919016671446',
   gst_rate: 18,
   shipping_fee: 80,
   free_shipping_threshold: 1500,

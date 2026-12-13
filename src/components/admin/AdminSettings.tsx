@@ -109,7 +109,7 @@ export const AdminSettings: React.FC = () => {
     brand_title: 'Akshar PrintShop Pro',
     tagline: 'Create. Customize. Print. Cherish.',
     upi_id: 'aksharstudio-2@okicici',
-    whatsapp_number: '916354871446',
+    whatsapp_number: '919016671446',
     script_url: 'https://script.google.com/macros/s/AKfycbzRwtwNObuYTQXaZA9sOQW8mfArrfosgT2TqoK-s5w8FtYNYwDl6ZaeauhRD_Nz2cF_/exec',
     admin_emails: ['admin@printshoppro.in'],
     gst_rate: 18,
@@ -225,7 +225,7 @@ export const AdminSettings: React.FC = () => {
   };
 
   const handleTestWhatsApp = () => {
-    const phone = String(settings.whatsapp_number || '916354871446').replace(/[^0-9]/g, '');
+    const phone = String(settings.whatsapp_number || '919016671446').replace(/[^0-9]/g, '');
     const msg = encodeURIComponent(`Hello ${settings.business_name || 'Akshar PrintShop Pro'}, આ સ્ટુડિયો એડમિન સેટિંગ્સમાંથી ટેસ્ટ મેસેજ છે.`);
     window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
   };
@@ -359,7 +359,7 @@ export const AdminSettings: React.FC = () => {
                     value={settings.whatsapp_number || ''}
                     onChange={(e) => setSettings({ ...settings, whatsapp_number: e.target.value })}
                     className="flex-1 bg-white border border-slate-300 rounded-xl p-3 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
-                    placeholder="916354871446"
+                    placeholder="919016671446"
                   />
                   <button
                     type="button"
@@ -371,7 +371,7 @@ export const AdminSettings: React.FC = () => {
                     <span>ટેસ્ટ મેસેજ</span>
                   </button>
                 </div>
-                <span className="text-[11px] text-slate-500 mt-1 block">Format: 916354871446 (With country code 91)</span>
+                <span className="text-[11px] text-slate-500 mt-1 block">Format: 919016671446 (With country code 91)</span>
               </div>
             </div>
 

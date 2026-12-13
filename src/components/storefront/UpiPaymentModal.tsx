@@ -113,7 +113,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
   };
 
   // WhatsApp helper
-  const cleanPhone = String(settings.whatsapp_number || '916354871446').replace(/[^0-9]/g, '');
+  const cleanPhone = String(settings.whatsapp_number || '919016671446').replace(/[^0-9]/g, '');
   const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
     `Hello ${BUSINESS_NAME},\n\nI have placed Order ${orderNumber} for ₹${cleanAmount.toLocaleString('en-IN')}.\nPayment Status: Verification Pending\nCustomer: ${customerName}`
   )}`;
