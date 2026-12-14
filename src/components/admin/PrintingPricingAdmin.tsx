@@ -702,7 +702,7 @@ export const PrintingPricingAdmin: React.FC = () => {
                 type="number"
                 step="0.25"
                 min="0"
-                value={config.fullCutCreasingPrice ?? 1.5}
+                value={config.fullCutCreasingPrice ?? 10}
                 onChange={(e) =>
                   markDirty((prev) => ({
                     ...prev,

@@ -105,20 +105,20 @@ export const DEFAULT_PRINTING_PRICING: PrintingMediaOption[] = [
   },
   {
     media: "Sticker Sheet",
-    tagline: "Self-adhesive paper & vinyl with optional Half Cut",
-    desc: "High-tack self-adhesive label stock. Optional CNC kiss-cut / half-cut lets you easily peel round, square, or custom shapes.",
+    tagline: "Self-adhesive paper & vinyl with Lamination & Half Cut",
+    desc: "High-tack self-adhesive label stock with optional Thermal Lamination and CNC kiss-cut / half-cut for round, square, or custom shapes.",
     sizes: [
       { name: "12x18 (Single)", lamination: 4.5, cutting: 8, baseCost: 13 },
-      { name: "13x19 (Single)", lamination: 4.75, cutting: 9, baseCost: 16 },
+      { name: "13x19 (Single)", lamination: 4.75, cutting: 8, baseCost: 16 },
     ]
   },
   {
     media: "OPEQUE / TRANSPRENT",
-    tagline: "Specialty synthetic non-tear film",
-    desc: "Waterproof synthetic polymer film in Opaque White or Crystal Clear. Perfect for boutique cosmetic jars, beverage labels, and frost overlays.",
+    tagline: "Specialty synthetic non-tear film with optional Half Cut",
+    desc: "Waterproof synthetic polymer film in Opaque White or Crystal Clear with optional Half Cut. Perfect for boutique jars, beverage labels, and overlays.",
     sizes: [
-      { name: "12x18 (Single)", lamination: null, cutting: null, baseCost: 17 },
-      { name: "13x19 (Single)", lamination: null, cutting: null, baseCost: 20 },
+      { name: "12x18 (Single)", lamination: null, cutting: 8, baseCost: 17 },
+      { name: "13x19 (Single)", lamination: null, cutting: 8, baseCost: 20 },
     ]
   },
   {
@@ -131,20 +131,48 @@ export const DEFAULT_PRINTING_PRICING: PrintingMediaOption[] = [
   },
   {
     media: "PARTY PAPER PRINTING",
-    tagline: "Vibrant high-contrast party banner sheet",
-    desc: "Ultra-vibrant color density stock optimized for birthday party decorations, event welcome signage, and photo banners.",
+    tagline: "Customer Paper Supply • Optional Thermal Lamination",
+    desc: "Customer-supplied party paper printing with optional Thermal Lamination. Optimized for birthday decorations, welcome signage, and photo banners.",
     sizes: [
-      { name: "13*19 (Single)", lamination: null, cutting: null, baseCost: 9 },
+      { name: "13*19 (Single)", lamination: 4.75, cutting: null, baseCost: 9 },
     ]
   }
 ];
 
 export const DEFAULT_PRINTING_CONFIG: PrintingConfig = {
-  fullCutCreasingPrice: 1.5,
+  fullCutCreasingPrice: 10,
   fullCutCreasingLabel: "Full Cut & Creasing / Scoring",
   fullCutCreasingDesc: "Machine guillotine trim to final dimensions and mechanical fold scoring for invitations, brochures, and cards.",
   fullCutCreasingActive: true,
-  extraServices: [],
+  extraServices: [
+    {
+      id: "svc-center-pinning-booklet",
+      name: "Center Pinning & Booklet",
+      description: "Saddle-stitch center wire pinning & folding for catalogs, brochures, and booklets.",
+      price: 11,
+      pricingMode: "per_order",
+      active: true,
+      badgeColor: "indigo"
+    },
+    {
+      id: "svc-paper-border-cut",
+      name: "Paper Cutting — Sheet Border Cut (4 Sides)",
+      description: "Precision 4-side full border trim on commercial paper cutting machine.",
+      price: 30,
+      pricingMode: "per_order",
+      active: true,
+      badgeColor: "blue"
+    },
+    {
+      id: "svc-paper-sheet-pieces",
+      name: "Paper Cutting — Sheet Pieces (1 to 8 pcs)",
+      description: "Machine cutting of printed sheets into 1 to 8 finished pieces per sheet.",
+      price: 50,
+      pricingMode: "per_order",
+      active: true,
+      badgeColor: "orange"
+    }
+  ],
   mediaList: DEFAULT_PRINTING_PRICING.map(m => ({ ...m, active: true }))
 };
 
@@ -300,7 +328,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
   const laminationCost = (hasLamination && currentSizeDef.lamination !== null) ? currentSizeDef.lamination : 0;
   const halfCutCost = (hasHalfCut && currentSizeDef.cutting !== null) ? currentSizeDef.cutting : 0;
   const fullCutEnabled = printingConfig.fullCutCreasingActive !== false;
-  const fullCutUnitRate = Number(printingConfig.fullCutCreasingPrice ?? 1.5);
+  const fullCutUnitRate = Number(printingConfig.fullCutCreasingPrice ?? 10);
   const fullCutCost = (hasFullCutCreasing && fullCutEnabled) ? fullCutUnitRate : 0;
 
   const chosenExtraServices = activeExtraServices.filter(s => selectedExtraIds.includes(s.id));
@@ -779,7 +807,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                           {isApproved ? `+₹${currentSizeDef.cutting} / sheet` : 'Member Rate'}
                         </span>
                       ) : (
-                        <span className="text-[10px] text-slate-400 italic">Available on Sticker Sheet media</span>
+                        <span className="text-[10px] text-slate-400 italic">Available on Sticker Sheet &amp; Opaque/Transparent media</span>
                       )}
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
