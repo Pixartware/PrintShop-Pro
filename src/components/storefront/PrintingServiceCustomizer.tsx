@@ -148,9 +148,9 @@ export const DEFAULT_PRINTING_CONFIG: PrintingConfig = {
     {
       id: "svc-center-pinning-booklet",
       name: "Center Pinning & Booklet",
-      description: "Saddle-stitch center wire pinning & folding for catalogs, brochures, and booklets.",
+      description: "Saddle-stitch center wire pinning & folding per page / sheet for catalogs, brochures, and booklets.",
       price: 11,
-      pricingMode: "per_order",
+      pricingMode: "per_sheet",
       active: true,
       badgeColor: "indigo"
     },
