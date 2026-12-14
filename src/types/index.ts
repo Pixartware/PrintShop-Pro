@@ -297,3 +297,47 @@ export interface CustomerAuthResponse {
   error?: string;
 }
 
+export interface PrintingSizeOption {
+  name: string;
+  baseCost: number;
+  lamination: number | null;
+  cutting: number | null;
+}
+
+export interface PrintingMediaOption {
+  media: string;
+  tagline: string;
+  desc: string;
+  active?: boolean;
+  sizes: PrintingSizeOption[];
+}
+
+export interface PrintingExtraService {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  pricingMode?: 'per_sheet' | 'per_order';
+  active: boolean;
+  badgeColor?: 'blue' | 'indigo' | 'orange' | 'emerald' | 'purple';
+}
+
+export interface PrintingConfig {
+  mediaList: PrintingMediaOption[];
+  fullCutCreasingPrice: number;
+  fullCutCreasingLabel: string;
+  fullCutCreasingDesc: string;
+  fullCutCreasingActive: boolean;
+  extraServices: PrintingExtraService[];
+  updatedAt?: string;
+}
+
+export interface SoftwareControlEntry {
+  hidden?: boolean;
+  downloadBlocked?: boolean;
+  blockReason?: string;
+  updatedAt?: string;
+}
+
+export type SoftwareControlsMap = Record<string, SoftwareControlEntry>;
+

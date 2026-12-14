@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { PrintingConfig, SoftwareControlsMap } from '../types';
 
 export interface AppSettings {
   brand_title: string;
@@ -13,6 +14,8 @@ export interface AppSettings {
   custom_drive_folder_id?: string;
   script_url?: string;
   google_script_url?: string;
+  printing_config?: PrintingConfig;
+  software_controls?: SoftwareControlsMap;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -61,7 +64,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const fetchSettings = async () => {
     try {
-      const res = await fetch('/api/settings');
+      const res = await fetch(`/api/settings?t=${Date.now()}`, { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         if (data.data) {

@@ -37,6 +37,7 @@ import { CatalogSyncPanel } from './components/admin/CatalogSyncPanel';
 import { ReportsAnalytics } from './components/admin/ReportsAnalytics';
 import { AdminSettings } from './components/admin/AdminSettings';
 import { UserApprovalsPanel } from './components/admin/UserApprovalsPanel';
+import { SoftwareAdminPanel } from './components/admin/SoftwareAdminPanel';
 
 import { useCart } from './context/CartContext';
 import { ArrowLeft, Filter, Heart, MessageCircle, Share2 } from 'lucide-react';
@@ -388,6 +389,7 @@ export const App: React.FC = () => {
           {adminTab === 'dispatch' && <DispatchPanel />}
           {adminTab === 'design' && <DesignApprovalPanel />}
           {adminTab === 'products' && <ProductAdmin />}
+          {adminTab === 'software' && <SoftwareAdminPanel />}
           {adminTab === 'categories' && <CategoryAdmin />}
           {adminTab === 'sync' && <CatalogSyncPanel />}
           {adminTab === 'reports' && <ReportsAnalytics />}

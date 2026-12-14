@@ -48,7 +48,129 @@ const INITIAL_SETTINGS = {
     updated_products: 15,
     removed_products: 2,
     images_count: 1436
-  }
+  },
+  software_controls: {},
+  printing_config: null
+};
+
+const DEFAULT_PRINTING_CONFIG = {
+  fullCutCreasingPrice: 1.5,
+  fullCutCreasingLabel: "Full Cut & Creasing / Scoring",
+  fullCutCreasingDesc: "Machine guillotine trim to final dimensions and mechanical fold scoring for invitations, brochures, and cards.",
+  fullCutCreasingActive: true,
+  extraServices: [],
+  mediaList: [
+    {
+      media: "350 Gsm",
+      tagline: "Ultra heavyweight rigid cardstock",
+      desc: "Premium luxury cardstock for high-end business cards, invitation cards, luxury wedding stationery, and packaging.",
+      active: true,
+      sizes: [
+        { name: "12x18 (Single)", lamination: 4.5, cutting: null, baseCost: 14 },
+        { name: "12x18 (Both side)", lamination: 6, cutting: null, baseCost: 17 },
+        { name: "13x19 (Single)", lamination: 4.75, cutting: null, baseCost: 15 },
+        { name: "13x19 (Both side)", lamination: 6.5, cutting: null, baseCost: 18 }
+      ]
+    },
+    {
+      media: "300 Gsm",
+      tagline: "Heavyweight premium cardstock (Most Popular)",
+      desc: "Sturdy cardstock with exceptional ink holdout. Ideal for certificate prints, greeting cards, product tags, and menus.",
+      active: true,
+      sizes: [
+        { name: "12x18 (Single)", lamination: 4.5, cutting: null, baseCost: 13 },
+        { name: "12x18 (Both side)", lamination: 6, cutting: null, baseCost: 16 },
+        { name: "13x19 (Single)", lamination: 4.75, cutting: null, baseCost: 14 },
+        { name: "13x19 (Both side)", lamination: 6.5, cutting: null, baseCost: 17 }
+      ]
+    },
+    {
+      media: "250 Gsm",
+      tagline: "Medium-heavy flexible cardstock",
+      desc: "Versatile medium cardstock perfect for photobook covers, corporate folders, flyers, and table tent cards.",
+      active: true,
+      sizes: [
+        { name: "12x18 (Single)", lamination: 4.5, cutting: null, baseCost: 12 },
+        { name: "12x18 (Both side)", lamination: 6, cutting: null, baseCost: 15 },
+        { name: "13x19 (Single)", lamination: 4.75, cutting: null, baseCost: 13 },
+        { name: "13x19 (Both side)", lamination: 6.5, cutting: null, baseCost: 16 }
+      ]
+    },
+    {
+      media: "210 Gsm",
+      tagline: "Standard cardstock for promotional print",
+      desc: "Economical sturdy paper for promotional handouts, brochures, book divider pages, and event programs.",
+      active: true,
+      sizes: [
+        { name: "12x18 (Single)", lamination: 4.5, cutting: null, baseCost: 11.5 },
+        { name: "12x18 (Both side)", lamination: 6, cutting: null, baseCost: 14 },
+        { name: "13x19 (Single)", lamination: 4.75, cutting: null, baseCost: 12 },
+        { name: "13x19 (Both side)", lamination: 6.5, cutting: null, baseCost: 15 }
+      ]
+    },
+    {
+      media: "170 Gsm",
+      tagline: "Smooth coated art paper",
+      desc: "High-resolution smooth art paper for art catalog inners, photo posters, and premium marketing brochures.",
+      active: true,
+      sizes: [
+        { name: "12x18 (Single)", lamination: 4.5, cutting: null, baseCost: 11 },
+        { name: "12x18 (Both side)", lamination: 6, cutting: null, baseCost: 14 },
+        { name: "13x19 (Single)", lamination: 4.75, cutting: null, baseCost: 12 },
+        { name: "13x19 (Both side)", lamination: 6.5, cutting: null, baseCost: 15 }
+      ]
+    },
+    {
+      media: "100 /130 Gsm",
+      tagline: "Lightweight commercial bond & flyers",
+      desc: "Crisp white stationery paper for bulk corporate invoices, letterheads, instruction pamphlets, and manuals.",
+      active: true,
+      sizes: [
+        { name: "12x18 (Single)", lamination: 4.5, cutting: null, baseCost: 10 },
+        { name: "12x18 (Both side)", lamination: 6, cutting: null, baseCost: 13 },
+        { name: "13x19 (Single)", lamination: 4.75, cutting: null, baseCost: 11 },
+        { name: "13x19 (Both side)", lamination: 6.5, cutting: null, baseCost: 14 }
+      ]
+    },
+    {
+      media: "Sticker Sheet",
+      tagline: "Self-adhesive paper & vinyl with optional Half Cut",
+      desc: "High-tack self-adhesive label stock. Optional CNC kiss-cut / half-cut lets you easily peel round, square, or custom shapes.",
+      active: true,
+      sizes: [
+        { name: "12x18 (Single)", lamination: 4.5, cutting: 8, baseCost: 13 },
+        { name: "13x19 (Single)", lamination: 4.75, cutting: 9, baseCost: 16 }
+      ]
+    },
+    {
+      media: "OPEQUE / TRANSPRENT",
+      tagline: "Specialty synthetic non-tear film",
+      desc: "Waterproof synthetic polymer film in Opaque White or Crystal Clear. Perfect for boutique cosmetic jars, beverage labels, and frost overlays.",
+      active: true,
+      sizes: [
+        { name: "12x18 (Single)", lamination: null, cutting: null, baseCost: 17 },
+        { name: "13x19 (Single)", lamination: null, cutting: null, baseCost: 20 }
+      ]
+    },
+    {
+      media: "A3 Letter Head",
+      tagline: "Executive bond paper",
+      desc: "Premium bond sheet specially calibrated for corporate stationery, official contracts, certificates, and header documents.",
+      active: true,
+      sizes: [
+        { name: "A3 (Single)", lamination: null, cutting: null, baseCost: 9.5 }
+      ]
+    },
+    {
+      media: "PARTY PAPER PRINTING",
+      tagline: "Vibrant high-contrast party banner sheet",
+      desc: "Ultra-vibrant color density stock optimized for birthday party decorations, event welcome signage, and photo banners.",
+      active: true,
+      sizes: [
+        { name: "13*19 (Single)", lamination: null, cutting: null, baseCost: 9 }
+      ]
+    }
+  ]
 };
 
 const INITIAL_CATEGORIES = [
@@ -443,6 +565,16 @@ class Database {
       changed = true;
     }
 
+    if (!this.data.settings.printing_config || !Array.isArray(this.data.settings.printing_config.mediaList)) {
+      this.data.settings.printing_config = JSON.parse(JSON.stringify(DEFAULT_PRINTING_CONFIG));
+      changed = true;
+    }
+
+    if (!this.data.settings.software_controls || typeof this.data.settings.software_controls !== 'object') {
+      this.data.settings.software_controls = {};
+      changed = true;
+    }
+
     if (changed && !process.env.VERCEL) {
       this.save();
     }
@@ -475,6 +607,7 @@ class Database {
   }
 
   getPublicSettings() {
+    this.ensureSecuritySettings();
     const s = this.data.settings || {};
     return {
       brand_title: s.brand_title,
@@ -485,8 +618,107 @@ class Database {
       gst_rate: s.gst_rate,
       shipping_fee: s.shipping_fee,
       free_shipping_threshold: s.free_shipping_threshold,
-      order_prefix: s.order_prefix
+      order_prefix: s.order_prefix,
+      printing_config: this.getPrintingConfig(),
+      software_controls: this.getSoftwareControls()
     };
+  }
+
+  getPrintingConfig() {
+    this.ensureSecuritySettings();
+    return this.data.settings.printing_config || JSON.parse(JSON.stringify(DEFAULT_PRINTING_CONFIG));
+  }
+
+  savePrintingConfig(input) {
+    this.ensureSecuritySettings();
+    const existing = this.getPrintingConfig();
+    const mediaList = Array.isArray(input?.mediaList)
+      ? input.mediaList
+          .filter(m => m && String(m.media || '').trim())
+          .map(m => ({
+            media: String(m.media).trim(),
+            tagline: String(m.tagline || '').trim(),
+            desc: String(m.desc || '').trim(),
+            active: m.active !== false,
+            sizes: Array.isArray(m.sizes)
+              ? m.sizes
+                  .filter(sz => sz && String(sz.name || '').trim())
+                  .map(sz => ({
+                    name: String(sz.name).trim(),
+                    baseCost: Math.max(0, Number(sz.baseCost) || 0),
+                    lamination: sz.lamination === null || sz.lamination === undefined || sz.lamination === ''
+                      ? null
+                      : Math.max(0, Number(sz.lamination) || 0),
+                    cutting: sz.cutting === null || sz.cutting === undefined || sz.cutting === ''
+                      ? null
+                      : Math.max(0, Number(sz.cutting) || 0)
+                  }))
+              : []
+          }))
+      : existing.mediaList;
+
+    const extraServices = Array.isArray(input?.extraServices)
+      ? input.extraServices
+          .filter(svc => svc && String(svc.name || '').trim())
+          .map(svc => ({
+            id: String(svc.id || `svc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`),
+            name: String(svc.name).trim(),
+            description: String(svc.description || '').trim(),
+            price: Math.max(0, Number(svc.price) || 0),
+            pricingMode: svc.pricingMode === 'per_order' ? 'per_order' : 'per_sheet',
+            active: svc.active !== false,
+            badgeColor: ['blue', 'indigo', 'orange', 'emerald', 'purple'].includes(svc.badgeColor)
+              ? svc.badgeColor
+              : 'blue'
+          }))
+      : existing.extraServices || [];
+
+    const updated = {
+      mediaList,
+      fullCutCreasingPrice:
+        input?.fullCutCreasingPrice !== undefined
+          ? Math.max(0, Number(input.fullCutCreasingPrice) || 0)
+          : existing.fullCutCreasingPrice,
+      fullCutCreasingLabel: String(input?.fullCutCreasingLabel || existing.fullCutCreasingLabel || 'Full Cut & Creasing / Scoring').trim(),
+      fullCutCreasingDesc: String(input?.fullCutCreasingDesc || existing.fullCutCreasingDesc || '').trim(),
+      fullCutCreasingActive:
+        input?.fullCutCreasingActive !== undefined
+          ? Boolean(input.fullCutCreasingActive)
+          : existing.fullCutCreasingActive !== false,
+      extraServices,
+      updatedAt: new Date().toISOString()
+    };
+
+    this.data.settings.printing_config = updated;
+    this.save();
+    return updated;
+  }
+
+  getSoftwareControls() {
+    this.ensureSecuritySettings();
+    return this.data.settings.software_controls || {};
+  }
+
+  updateSoftwareControl(id, updates) {
+    this.ensureSecuritySettings();
+    const cleanId = String(id || '').trim();
+    if (!cleanId) return this.getSoftwareControls();
+    const map = { ...(this.data.settings.software_controls || {}) };
+    const prev = map[cleanId] || {};
+    const next = {
+      hidden: updates.hidden !== undefined ? Boolean(updates.hidden) : Boolean(prev.hidden),
+      downloadBlocked: updates.downloadBlocked !== undefined ? Boolean(updates.downloadBlocked) : Boolean(prev.downloadBlocked),
+      blockReason: updates.blockReason !== undefined ? String(updates.blockReason).trim() : (prev.blockReason || ''),
+      updatedAt: new Date().toISOString()
+    };
+    if (!next.hidden && !next.downloadBlocked && !next.blockReason) {
+      delete map[cleanId];
+    } else {
+      map[cleanId] = next;
+    }
+    this.data.settings.software_controls = map;
+    this.save();
+    return map;
   }
 
   getAdminSettingsSafe() {

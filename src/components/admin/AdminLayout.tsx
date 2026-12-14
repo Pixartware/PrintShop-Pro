@@ -18,7 +18,8 @@ import {
   ShieldCheck,
   LogOut,
   Lock,
-  KeyRound
+  KeyRound,
+  Cpu
 } from 'lucide-react';
 
 interface AdminLayoutProps {
@@ -169,6 +170,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     { id: 'dispatch', label: 'Dispatch', icon: <Truck className="w-4 h-4" /> },
     { id: 'design', label: 'Design Proofs', icon: <Palette className="w-4 h-4" /> },
     { id: 'products', label: 'Products', icon: <Package className="w-4 h-4" /> },
+    { id: 'software', label: 'Software Control', icon: <Cpu className="w-4 h-4" /> },
     { id: 'categories', label: 'Categories', icon: <Layers className="w-4 h-4" /> },
     { id: 'sync', label: 'Catalog Sync', icon: <RefreshCw className="w-4 h-4" /> },
     { id: 'reports', label: 'Reports & Profit', icon: <BarChart3 className="w-4 h-4" /> },

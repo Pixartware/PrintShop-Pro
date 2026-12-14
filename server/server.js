@@ -1037,6 +1037,54 @@ app.put('/api/settings', requireAdmin, (req, res) => {
   res.json({ success: true, data: db.getAdminSettingsSafe() });
 });
 
+// ==========================================
+// 9.1 COMMERCIAL SHEET PRINTING PRICING & SERVICES CONFIG
+// ==========================================
+app.get('/api/printing-config', (req, res) => {
+  res.json({ success: true, data: db.getPrintingConfig() });
+});
+
+app.put('/api/printing-config', requireAdmin, (req, res) => {
+  try {
+    const updated = db.savePrintingConfig(req.body || {});
+    db.logAudit({
+      user: req.adminUser?.email || 'Studio Admin',
+      action: 'Updated Commercial Sheet Printing Rates & Services',
+      entity_type: 'PrintingConfig',
+      entity_id: 'COMMERCIAL_SHEET_PRINTING',
+      new_value: `${updated.mediaList?.length || 0} media, ${(updated.extraServices || []).length} extra services`
+    });
+    res.json({ success: true, data: updated });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 9.2 SOFTWARE HUB VISIBILITY & DOWNLOAD CONTROLS
+// ==========================================
+app.get('/api/software/controls', (req, res) => {
+  res.json({ success: true, data: db.getSoftwareControls() });
+});
+
+app.put('/api/admin/software/:id', requireAdmin, (req, res) => {
+  try {
+    const targetId = req.params.id;
+    const { hidden, downloadBlocked, blockReason } = req.body || {};
+    const updatedMap = db.updateSoftwareControl(targetId, { hidden, downloadBlocked, blockReason });
+    db.logAudit({
+      user: req.adminUser?.email || 'Studio Admin',
+      action: 'Updated Software Control',
+      entity_type: 'Software',
+      entity_id: targetId,
+      new_value: JSON.stringify(updatedMap[targetId] || { hidden: false, downloadBlocked: false })
+    });
+    res.json({ success: true, data: updatedMap });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.post('/api/settings/test-drive', requireAdmin, async (req, res) => {
   const { script_url } = req.body;
   if (!script_url) {
@@ -1305,7 +1353,10 @@ function renderSoftwareShareHtml(req, res) {
   const baseUrl = `${proto}://${host}`;
 
   const ogMap = getSoftwareOgMap();
-  const sw = slug ? ogMap[slug] : null;
+  const rawSw = slug ? ogMap[slug] : null;
+  const softwareControls = db.getSoftwareControls();
+  const ctrl = rawSw ? (softwareControls[rawSw.id] || softwareControls[slug] || {}) : {};
+  const sw = rawSw && !ctrl.hidden ? rawSw : null;
 
   const title = sw
     ? `${sw.name} (${sw.platform}) — Akshar PrintShop Pro Software Hub`

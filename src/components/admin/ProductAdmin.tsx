@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { adminFetch } from '../../context/AuthContext';
 import { Product } from '../../types';
 import { AiListingModal } from './AiListingModal';
+import { PrintingPricingAdmin } from './PrintingPricingAdmin';
 import {
   Package,
   Plus,
@@ -14,10 +15,12 @@ import {
   Check,
   X,
   RefreshCw,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Printer
 } from 'lucide-react';
 
 export const ProductAdmin: React.FC = () => {
+  const [sectionTab, setSectionTab] = useState<'printing' | 'catalog'>('printing');
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState('');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -151,6 +154,39 @@ export const ProductAdmin: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* Section Switcher: Commercial Sheet Printing Pricing vs Full Catalog List */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+        <button
+          type="button"
+          onClick={() => setSectionTab('printing')}
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            sectionTab === 'printing'
+              ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm'
+              : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+          }`}
+        >
+          <Printer className="w-4 h-4" />
+          <span>Commercial Sheet Printing (Rates, Paper, Lamination &amp; Services)</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSectionTab('catalog')}
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            sectionTab === 'catalog'
+              ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm'
+              : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+          }`}
+        >
+          <Package className="w-4 h-4" />
+          <span>Product Catalog List ({products.length})</span>
+        </button>
+      </div>
+
+      {sectionTab === 'printing' ? (
+        <PrintingPricingAdmin />
+      ) : (
+      <>
       {/* Top action bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
@@ -584,6 +620,8 @@ export const ProductAdmin: React.FC = () => {
           onClose={() => setAiModalProduct(null)}
           onApplyListing={handleAiApply}
         />
+      )}
+      </>
       )}
     </div>
   );

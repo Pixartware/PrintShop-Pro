@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Product, UploadedPhotoInfo } from '../../types';
+import { Product, UploadedPhotoInfo, PrintingConfig, PrintingMediaOption } from '../../types';
 import { useCart } from '../../context/CartContext';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
+import { useSettings } from '../../context/SettingsContext';
 import { 
   Printer, 
   Layers, 
@@ -35,7 +36,7 @@ export interface PrintingServiceCustomizerProps {
 }
 
 // Complete pricing matrix provided by Akshar PrintShop Pro
-export const DEFAULT_PRINTING_PRICING = [
+export const DEFAULT_PRINTING_PRICING: PrintingMediaOption[] = [
   {
     media: "350 Gsm",
     tagline: "Ultra heavyweight rigid cardstock",
@@ -138,6 +139,15 @@ export const DEFAULT_PRINTING_PRICING = [
   }
 ];
 
+export const DEFAULT_PRINTING_CONFIG: PrintingConfig = {
+  fullCutCreasingPrice: 1.5,
+  fullCutCreasingLabel: "Full Cut & Creasing / Scoring",
+  fullCutCreasingDesc: "Machine guillotine trim to final dimensions and mechanical fold scoring for invitations, brochures, and cards.",
+  fullCutCreasingActive: true,
+  extraServices: [],
+  mediaList: DEFAULT_PRINTING_PRICING.map(m => ({ ...m, active: true }))
+};
+
 export const PRINT_SERVICE_SLIDES = [
   {
     url: "/catalog-images/00 Personalized Print Service/01 Custom Printing Showcase_ Flyers, Cards & Stickers-5.jpg",
@@ -208,7 +218,20 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
 }) => {
   const { addToCart } = useCart();
   const { isApproved, isPending, isLoggedIn } = useCustomerAuth();
+  const { settings } = useSettings();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const printingConfig: PrintingConfig = settings.printing_config || DEFAULT_PRINTING_CONFIG;
+  const activeMediaList = React.useMemo(() => {
+    const list = (printingConfig.mediaList || DEFAULT_PRINTING_PRICING).filter(
+      m => m.active !== false && Array.isArray(m.sizes) && m.sizes.length > 0
+    );
+    return list.length > 0 ? list : DEFAULT_PRINTING_PRICING.map(m => ({ ...m, active: true }));
+  }, [printingConfig]);
+
+  const activeExtraServices = React.useMemo(() => {
+    return (printingConfig.extraServices || []).filter(s => s && s.active !== false);
+  }, [printingConfig]);
 
   // Slideshow State
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -222,6 +245,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
   const [laminationType, setLaminationType] = useState<'Gloss' | 'Matte'>('Gloss');
   const [hasHalfCut, setHasHalfCut] = useState<boolean>(false);
   const [hasFullCutCreasing, setHasFullCutCreasing] = useState<boolean>(false);
+  const [selectedExtraIds, setSelectedExtraIds] = useState<string[]>([]);
   const [quantity, setQuantity] = useState<number>(10);
   const [notes, setNotes] = useState<string>('');
   
@@ -229,6 +253,23 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
   const [uploadedFiles, setUploadedFiles] = useState<UploadedDesignFile[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
   const [successToast, setSuccessToast] = useState(false);
+
+  // Keep selected media & size valid if admin updates the catalog
+  useEffect(() => {
+    const mediaMatch = activeMediaList.find(m => m.media === selectedMediaName);
+    if (!mediaMatch) {
+      const fallback = activeMediaList[0];
+      setSelectedMediaName(fallback.media);
+      setSelectedSizeName(fallback.sizes[0]?.name || '');
+      return;
+    }
+    const sizeMatch = mediaMatch.sizes.find(s => s.name === selectedSizeName);
+    if (!sizeMatch && mediaMatch.sizes.length > 0) {
+      setSelectedSizeName(mediaMatch.sizes[0].name);
+      if (mediaMatch.sizes[0].lamination === null) setHasLamination(false);
+      if (mediaMatch.sizes[0].cutting === null) setHasHalfCut(false);
+    }
+  }, [activeMediaList, selectedMediaName, selectedSizeName]);
 
   // Auto Slideshow Effect (every 4s)
   useEffect(() => {
@@ -240,13 +281,13 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
   }, [isAutoSlidePaused, zoomModalOpen]);
 
   // Derived Media & Size Definitions
-  const currentMediaDef = DEFAULT_PRINTING_PRICING.find(m => m.media === selectedMediaName) || DEFAULT_PRINTING_PRICING[1];
+  const currentMediaDef = activeMediaList.find(m => m.media === selectedMediaName) || activeMediaList[0];
   const currentSizeDef = currentMediaDef.sizes.find(s => s.name === selectedSizeName) || currentMediaDef.sizes[0];
 
   // When Media changes, update Size & Reset incompatible options
   const handleSelectMedia = (mediaName: string) => {
     setSelectedMediaName(mediaName);
-    const media = DEFAULT_PRINTING_PRICING.find(m => m.media === mediaName);
+    const media = activeMediaList.find(m => m.media === mediaName);
     if (media && media.sizes.length > 0) {
       setSelectedSizeName(media.sizes[0].name);
       if (media.sizes[0].lamination === null) setHasLamination(false);
@@ -254,14 +295,30 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
     }
   };
 
-  // Price Calculation Engine: Unit Cost × Quantity
+  // Price Calculation Engine: (Unit Cost × Quantity) + Flat Order Services
   const baseCost = currentSizeDef.baseCost;
   const laminationCost = (hasLamination && currentSizeDef.lamination !== null) ? currentSizeDef.lamination : 0;
   const halfCutCost = (hasHalfCut && currentSizeDef.cutting !== null) ? currentSizeDef.cutting : 0;
-  const fullCutCost = hasFullCutCreasing ? 1.5 : 0;
+  const fullCutEnabled = printingConfig.fullCutCreasingActive !== false;
+  const fullCutUnitRate = Number(printingConfig.fullCutCreasingPrice ?? 1.5);
+  const fullCutCost = (hasFullCutCreasing && fullCutEnabled) ? fullCutUnitRate : 0;
 
-  const unitCost = Number((baseCost + laminationCost + halfCutCost + fullCutCost).toFixed(2));
-  const totalAmount = Math.round(unitCost * quantity);
+  const chosenExtraServices = activeExtraServices.filter(s => selectedExtraIds.includes(s.id));
+  const perSheetExtrasCost = chosenExtraServices
+    .filter(s => s.pricingMode !== 'per_order')
+    .reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+  const perOrderExtrasCost = chosenExtraServices
+    .filter(s => s.pricingMode === 'per_order')
+    .reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+
+  const unitCost = Number((baseCost + laminationCost + halfCutCost + fullCutCost + perSheetExtrasCost).toFixed(2));
+  const totalAmount = Math.round(unitCost * quantity + perOrderExtrasCost);
+
+  const toggleExtraService = (id: string) => {
+    setSelectedExtraIds(prev =>
+      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+    );
+  };
 
   // Handle File Uploads (ZIP, RAR, PDF, CDR, PSD, AI, JPG, PNG)
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -314,7 +371,10 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
     let sizeLabel = `${currentSizeDef.name} (${selectedMediaName})`;
     if (hasLamination) sizeLabel += ` • ${laminationType} Thermal Lamination`;
     if (hasHalfCut) sizeLabel += ` • Kiss-Cut Half Cut`;
-    if (hasFullCutCreasing) sizeLabel += ` • Full Cut & Creasing`;
+    if (hasFullCutCreasing && fullCutEnabled) sizeLabel += ` • ${printingConfig.fullCutCreasingLabel || 'Full Cut & Creasing'}`;
+    if (chosenExtraServices.length > 0) {
+      sizeLabel += ` • ${chosenExtraServices.map(s => s.name).join(' • ')}`;
+    }
 
     const mappedPhotos: UploadedPhotoInfo[] = uploadedFiles.map(f => ({
       url: f.previewUrl || '/catalog-images/00 Personalized Print Service/01 Personalised Print Services Infographic Grid.jpg',
@@ -322,6 +382,8 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
       size: f.size,
       quality: 'Good quality'
     }));
+
+    const effectiveUnitPrice = quantity > 0 ? Number((totalAmount / quantity).toFixed(2)) : unitCost;
 
     addToCart({
       product_id: product?.id || 'prod-sync-personalized_print_service',
@@ -332,16 +394,16 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
       material: `${selectedMediaName} (${currentMediaDef.tagline})`,
       finish: hasLamination ? `${laminationType} Thermal Lamination` : 'Standard Matte Print (Unlaminated)',
       quantity,
-      unit_price: unitCost,
+      unit_price: effectiveUnitPrice,
       total: totalAmount,
       customization: {
         text: `Job: ${selectedMediaName} | ${selectedSizeName}`,
         notes: notes || undefined,
         photos: mappedPhotos,
         event_name: 'Commercial Digital Print',
-        contact_info: `Media: ${selectedMediaName}, Size: ${selectedSizeName}, Lam: ${hasLamination ? laminationType : 'No'}, KissCut: ${hasHalfCut ? 'Yes' : 'No'}, Files: ${uploadedFiles.length}`
+        contact_info: `Media: ${selectedMediaName}, Size: ${selectedSizeName}, Lam: ${hasLamination ? laminationType : 'No'}, KissCut: ${hasHalfCut ? 'Yes' : 'No'}${chosenExtraServices.length ? `, Services: ${chosenExtraServices.map(s => s.name).join(', ')}` : ''}, Files: ${uploadedFiles.length}`
       },
-      selected_extras: []
+      selected_extras: chosenExtraServices.map(s => s.name)
     });
 
     setSuccessToast(true);
@@ -489,7 +551,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2">
-              {DEFAULT_PRINTING_PRICING.map((item) => {
+              {activeMediaList.map((item) => {
                 const isSelected = selectedMediaName === item.media;
                 return (
                   <button
@@ -728,33 +790,76 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
               </div>
 
               {/* Option C: Full Cut & Creasing */}
-              <div className={`p-4 rounded-2xl border transition-all ${
-                hasFullCutCreasing 
-                  ? 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-500 dark:border-blue-600' 
-                  : 'bg-slate-50/70 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800'
-              }`}>
-                <label className="flex items-center gap-3 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={hasFullCutCreasing}
-                    onChange={(e) => setHasFullCutCreasing(e.target.checked)}
-                    className="w-5 h-5 rounded text-blue-600 border-slate-300 focus:ring-blue-500 cursor-pointer"
-                  />
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-sm text-slate-900 dark:text-white">
-                        Full Cut & Creasing / Scoring
-                      </span>
-                      <span className="text-[11px] bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 px-2.5 py-0.5 rounded-full font-bold">
-                        {isApproved ? '+₹1.50 / sheet' : 'Member Rate'}
-                      </span>
+              {fullCutEnabled && (
+                <div className={`p-4 rounded-2xl border transition-all ${
+                  hasFullCutCreasing 
+                    ? 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-500 dark:border-blue-600' 
+                    : 'bg-slate-50/70 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800'
+                }`}>
+                  <label className="flex items-center gap-3 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={hasFullCutCreasing}
+                      onChange={(e) => setHasFullCutCreasing(e.target.checked)}
+                      className="w-5 h-5 rounded text-blue-600 border-slate-300 focus:ring-blue-500 cursor-pointer"
+                    />
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-sm text-slate-900 dark:text-white">
+                          {printingConfig.fullCutCreasingLabel || 'Full Cut & Creasing / Scoring'}
+                        </span>
+                        <span className="text-[11px] bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 px-2.5 py-0.5 rounded-full font-bold">
+                          {isApproved ? `+₹${fullCutUnitRate.toFixed(2)} / sheet` : 'Member Rate'}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {printingConfig.fullCutCreasingDesc || 'Machine guillotine trim to final dimensions and mechanical fold scoring for invitations, brochures, and cards.'}
+                      </p>
                     </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Machine guillotine trim to final dimensions and mechanical fold scoring for invitations, brochures, and cards.
-                    </p>
+                  </label>
+                </div>
+              )}
+
+              {/* Option D+: Dynamic Extra Finishing / Printing Services added from Admin Panel */}
+              {activeExtraServices.map((svc) => {
+                const isChecked = selectedExtraIds.includes(svc.id);
+                return (
+                  <div
+                    key={svc.id}
+                    className={`p-4 rounded-2xl border transition-all ${
+                      isChecked
+                        ? 'bg-indigo-50/80 dark:bg-indigo-950/40 border-indigo-500 dark:border-indigo-600'
+                        : 'bg-slate-50/70 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800'
+                    }`}
+                  >
+                    <label className="flex items-center gap-3 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => toggleExtraService(svc.id)}
+                        className="w-5 h-5 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500 cursor-pointer"
+                      />
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-bold text-sm text-slate-900 dark:text-white">
+                            {svc.name}
+                          </span>
+                          <span className="text-[11px] bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 px-2.5 py-0.5 rounded-full font-bold">
+                            {isApproved
+                              ? `+₹${Number(svc.price).toFixed(2)} ${svc.pricingMode === 'per_order' ? '(flat per order)' : '/ sheet'}`
+                              : 'Member Rate'}
+                          </span>
+                        </div>
+                        {svc.description && (
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            {svc.description}
+                          </p>
+                        )}
+                      </div>
+                    </label>
                   </div>
-                </label>
-              </div>
+                );
+              })}
 
             </div>
           </div>
@@ -851,10 +956,16 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                     )}
                     {fullCutCost > 0 && (
                       <div className="flex justify-between text-slate-600 dark:text-slate-300">
-                        <span>Full Cut &amp; Creasing:</span>
+                        <span>{printingConfig.fullCutCreasingLabel || 'Full Cut & Creasing'}:</span>
                         <span>+₹{fullCutCost.toFixed(2)}</span>
                       </div>
                     )}
+                    {chosenExtraServices.filter(s => s.pricingMode !== 'per_order').map(svc => (
+                      <div key={svc.id} className="flex justify-between text-slate-600 dark:text-slate-300">
+                        <span>{svc.name}:</span>
+                        <span>+₹{Number(svc.price).toFixed(2)}</span>
+                      </div>
+                    ))}
 
                     <div className="pt-2 border-t border-blue-200 dark:border-slate-700 flex justify-between items-baseline">
                       <span className="font-bold text-slate-800 dark:text-slate-200">
@@ -865,6 +976,13 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                       </span>
                     </div>
 
+                    {chosenExtraServices.filter(s => s.pricingMode === 'per_order').map(svc => (
+                      <div key={svc.id} className="flex justify-between text-slate-600 dark:text-slate-300 pt-1">
+                        <span>{svc.name} (Flat Service Fee):</span>
+                        <span>+₹{Number(svc.price).toFixed(2)}</span>
+                      </div>
+                    ))}
+
                     <div className="pt-1 flex justify-between items-baseline">
                       <span className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
                         Total Order Amount:
@@ -874,7 +992,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                           ₹{totalAmount.toLocaleString('en-IN')}
                         </span>
                         <span className="text-[10px] text-slate-400 block font-medium">
-                          (₹{unitCost.toFixed(2)} × {quantity} sheets)
+                          (₹{unitCost.toFixed(2)} × {quantity} sheets{perOrderExtrasCost > 0 ? ` + ₹${perOrderExtrasCost.toFixed(0)} flat` : ''})
                         </span>
                       </div>
                     </div>
@@ -1046,7 +1164,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                       ₹{totalAmount.toLocaleString('en-IN')}
                     </span>
                     <span className="text-xs text-slate-500">
-                      (₹{unitCost.toFixed(2)} × {quantity} sheets)
+                      (₹{unitCost.toFixed(2)} × {quantity} sheets{perOrderExtrasCost > 0 ? ` + ₹${perOrderExtrasCost.toFixed(0)} flat` : ''})
                     </span>
                   </div>
                   <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-0.5">

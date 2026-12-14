@@ -20,7 +20,9 @@ import {
   ExternalLink,
   ArrowRight,
   Lock,
-  Clock
+  Clock,
+  Ban,
+  ShieldAlert
 } from 'lucide-react';
 import { SOFTWARE_CATALOG } from '../../data/softwareCatalog';
 import { SoftwareItem } from '../../types/software';
@@ -47,17 +49,53 @@ export const SoftwareDetailView: React.FC<SoftwareDetailViewProps> = ({
   const [copiedLink, setCopiedLink] = useState(false);
   const [downloadStarted, setDownloadStarted] = useState(false);
 
+  const softwareControls = settings.software_controls || {};
+  const itemControl = softwareControls[item.id] || softwareControls[item.slug] || {};
+  const isItemHidden = Boolean(itemControl.hidden);
+  const isDownloadBlocked = Boolean(itemControl.downloadBlocked);
+
   const cleanPhone = String(settings.whatsapp_number || '919016671446').replace(/[^0-9]/g, '');
   const shots = item.screenshots.length > 0 ? item.screenshots : [{ url: item.iconUrl, caption: item.name }];
   const activeShot = shots[activeShotIdx] || shots[0];
 
-  const crossPlatformItem = item.crossPlatformSlug
+  const rawCrossPlatform = item.crossPlatformSlug
     ? SOFTWARE_CATALOG.find((s) => s.slug === item.crossPlatformSlug)
     : undefined;
+  const crossPlatformItem = rawCrossPlatform &&
+    !(softwareControls[rawCrossPlatform.id]?.hidden || softwareControls[rawCrossPlatform.slug]?.hidden)
+    ? rawCrossPlatform
+    : undefined;
 
-  const relatedItems = SOFTWARE_CATALOG.filter(
-    (s) => s.category === item.category && s.id !== item.id
-  ).slice(0, 4);
+  const relatedItems = SOFTWARE_CATALOG.filter((s) => {
+    const c = softwareControls[s.id] || softwareControls[s.slug];
+    return !c?.hidden && s.category === item.category && s.id !== item.id;
+  }).slice(0, 4);
+
+  if (isItemHidden) {
+    return (
+      <div className="w-full max-w-3xl mx-auto px-4 py-16">
+        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 sm:p-12 text-center space-y-5 shadow-lg">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 flex items-center justify-center">
+            <ShieldAlert className="w-8 h-8 text-rose-600 dark:text-rose-400" />
+          </div>
+          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+            Software Unavailable
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            આ સોફ્ટવેર હાલમાં એડમિન દ્વારા હટાવવામાં અથવા બંધ કરવામાં આવ્યું છે. અન્ય ઉપલબ્ધ ટૂલ્સ જોવા માટે નીચે બટન પર ક્લિક કરો.
+          </p>
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold px-6 py-3 rounded-2xl shadow-md cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Software &amp; Tools</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const shareUrl =
     typeof window !== 'undefined'
@@ -304,9 +342,24 @@ export const SoftwareDetailView: React.FC<SoftwareDetailViewProps> = ({
               </div>
             </div>
 
-            {/* Primary Download Button (Strictly Gated for Approved Registered Users) */}
+            {/* Primary Download Button (Checks Admin Block Status & User Approval) */}
             <div className="space-y-3">
-              {isApproved ? (
+              {isDownloadBlocked ? (
+                <div className="space-y-3">
+                  <button
+                    type="button"
+                    disabled
+                    className="w-full py-4 px-5 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-extrabold text-sm shadow-xs flex items-center justify-center gap-2.5 cursor-not-allowed"
+                  >
+                    <Ban className="w-5 h-5" />
+                    <span>Download Temporarily Blocked</span>
+                  </button>
+                  <div className="p-3.5 rounded-2xl bg-rose-50/70 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-xs text-rose-800 dark:text-rose-200 leading-relaxed">
+                    {itemControl.blockReason ||
+                      `આ સોફ્ટવેર (${item.name}) નું ડાઉનલોડ હાલમાં એડમિન દ્વારા બ્લોક કરવામાં આવ્યું છે. વધુ માહિતી માટે WhatsApp પર સંપર્ક કરો.`}
+                  </div>
+                </div>
+              ) : isApproved ? (
                 <>
                   <a
                     href={item.downloadUrl}

@@ -13,11 +13,13 @@ import {
   Sparkles,
   X,
   Lock,
-  Clock
+  Clock,
+  Ban
 } from 'lucide-react';
 import { SOFTWARE_CATALOG, SOFTWARE_CATEGORIES } from '../../data/softwareCatalog';
 import { SoftwareCategory, SoftwareItem } from '../../types/software';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
+import { useSettings } from '../../context/SettingsContext';
 
 interface SoftwareHubViewProps {
   onSelectSoftware: (item: SoftwareItem) => void;
@@ -26,36 +28,45 @@ interface SoftwareHubViewProps {
 
 export const SoftwareHubView: React.FC<SoftwareHubViewProps> = ({ onSelectSoftware, onRequireAuth }) => {
   const { isApproved, isPending } = useCustomerAuth();
+  const { settings } = useSettings();
+  const softwareControls = settings.software_controls || {};
   const [selectedCategory, setSelectedCategory] = useState<'all' | SoftwareCategory>('all');
   const [selectedSubCategory, setSelectedSubCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
+  const visibleCatalog = useMemo(() => {
+    return SOFTWARE_CATALOG.filter((item) => {
+      const ctrl = softwareControls[item.id] || softwareControls[item.slug];
+      return !ctrl?.hidden;
+    });
+  }, [softwareControls]);
+
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {
-      all: SOFTWARE_CATALOG.length,
+      all: visibleCatalog.length,
       'Mac Apps': 0,
       'Windows Apps': 0,
       'Mac Quick Actions': 0
     };
-    SOFTWARE_CATALOG.forEach((item) => {
+    visibleCatalog.forEach((item) => {
       counts[item.category] = (counts[item.category] || 0) + 1;
     });
     return counts;
-  }, []);
+  }, [visibleCatalog]);
 
   const subCategories = useMemo(() => {
     const pool =
       selectedCategory === 'all'
-        ? SOFTWARE_CATALOG
-        : SOFTWARE_CATALOG.filter((item) => item.category === selectedCategory);
+        ? visibleCatalog
+        : visibleCatalog.filter((item) => item.category === selectedCategory);
     const set = new Set<string>();
     pool.forEach((item) => set.add(item.subCategory));
     return ['all', ...Array.from(set)];
-  }, [selectedCategory]);
+  }, [selectedCategory, visibleCatalog]);
 
   const filteredItems = useMemo(() => {
-    return SOFTWARE_CATALOG.filter((item) => {
+    return visibleCatalog.filter((item) => {
       if (selectedCategory !== 'all' && item.category !== selectedCategory) return false;
       if (selectedSubCategory !== 'all' && item.subCategory !== selectedSubCategory) return false;
       if (searchQuery.trim()) {
@@ -71,7 +82,7 @@ export const SoftwareHubView: React.FC<SoftwareHubViewProps> = ({ onSelectSoftwa
       }
       return true;
     });
-  }, [selectedCategory, selectedSubCategory, searchQuery]);
+  }, [selectedCategory, selectedSubCategory, searchQuery, visibleCatalog]);
 
   const groupedSections = useMemo(() => {
     const order: SoftwareCategory[] = ['Mac Apps', 'Windows Apps', 'Mac Quick Actions'];
@@ -111,6 +122,8 @@ export const SoftwareHubView: React.FC<SoftwareHubViewProps> = ({ onSelectSoftwa
     const primaryShot = item.screenshots[0]?.url || item.iconUrl;
     const isQuickAction = item.category === 'Mac Quick Actions';
     const isDownloading = downloadingId === item.id;
+    const ctrl = softwareControls[item.id] || softwareControls[item.slug] || {};
+    const isDownloadBlocked = Boolean(ctrl.downloadBlocked);
 
     return (
       <div
@@ -191,7 +204,18 @@ export const SoftwareHubView: React.FC<SoftwareHubViewProps> = ({ onSelectSoftwa
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
 
-            {isApproved ? (
+            {isDownloadBlocked ? (
+              <button
+                type="button"
+                disabled
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 px-3.5 py-2.5 rounded-xl shrink-0 cursor-not-allowed opacity-90"
+                title={ctrl.blockReason || 'Download temporarily blocked by Administrator'}
+              >
+                <Ban className="w-3.5 h-3.5" />
+                <span>Blocked</span>
+              </button>
+            ) : isApproved ? (
               <a
                 href={item.downloadUrl}
                 download={item.fileName}
