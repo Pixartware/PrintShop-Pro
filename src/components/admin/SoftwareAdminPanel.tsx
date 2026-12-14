@@ -209,7 +209,7 @@ export const SoftwareAdminPanel: React.FC = () => {
               placeholder="Search software name..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs"
+              className="w-full bg-slate-50 text-slate-900 placeholder:text-slate-400 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs"
             />
           </div>
         </div>
@@ -368,7 +368,7 @@ export const SoftwareAdminPanel: React.FC = () => {
                               value={reasonDraft}
                               onChange={(e) => setReasonDraft(e.target.value)}
                               placeholder="e.g. આ સોફ્ટવેર અપડેટ માટે હાલમાં બંધ રાખ્યું છે."
-                              className="flex-1 bg-white border border-rose-300 rounded-xl px-3 py-1.5 text-xs"
+                              className="flex-1 bg-white text-slate-900 placeholder:text-slate-400 border border-rose-300 rounded-xl px-3 py-1.5 text-xs"
                             />
                             <button
                               type="button"

@@ -8,6 +8,22 @@
     background-color: #f8fafc;
     color: #0f172a;
   }
+
+  .admin-light-surface {
+    color-scheme: light;
+    color: #0f172a;
+  }
+
+  .admin-light-surface input,
+  .admin-light-surface select,
+  .admin-light-surface textarea {
+    color: #0f172a;
+  }
+
+  .admin-light-surface input::placeholder,
+  .admin-light-surface textarea::placeholder {
+    color: #94a3b8;
+  }
 }
 
 /* Custom scrollbars with brand blue tint */

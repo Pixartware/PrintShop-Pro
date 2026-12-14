@@ -337,7 +337,7 @@ export const PrintingPricingAdmin: React.FC = () => {
                 placeholder="e.g. 400 Gsm Texture / Metallic Gold"
                 value={newMediaName}
                 onChange={(e) => setNewMediaName(e.target.value)}
-                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-semibold"
+                className="w-full bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-xl px-3 py-2 font-semibold"
               />
             </div>
             <div>
@@ -347,7 +347,7 @@ export const PrintingPricingAdmin: React.FC = () => {
                 placeholder="e.g. Luxury textured wedding cardstock"
                 value={newMediaTagline}
                 onChange={(e) => setNewMediaTagline(e.target.value)}
-                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2"
+                className="w-full bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-xl px-3 py-2"
               />
             </div>
             <div>
@@ -358,7 +358,7 @@ export const PrintingPricingAdmin: React.FC = () => {
                 min="0"
                 value={newMediaBaseCost}
                 onChange={(e) => setNewMediaBaseCost(Number(e.target.value))}
-                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold"
+                className="w-full bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-xl px-3 py-2 font-bold"
               />
             </div>
             <div>
@@ -370,7 +370,7 @@ export const PrintingPricingAdmin: React.FC = () => {
                 placeholder="e.g. 4.5 or leave blank"
                 value={newMediaLamCost}
                 onChange={(e) => setNewMediaLamCost(e.target.value)}
-                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2"
+                className="w-full bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-xl px-3 py-2"
               />
             </div>
             <div>
@@ -382,7 +382,7 @@ export const PrintingPricingAdmin: React.FC = () => {
                 placeholder="e.g. 8 or leave blank"
                 value={newMediaCutCost}
                 onChange={(e) => setNewMediaCutCost(e.target.value)}
-                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2"
+                className="w-full bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-xl px-3 py-2"
               />
             </div>
             <div>
@@ -392,7 +392,7 @@ export const PrintingPricingAdmin: React.FC = () => {
                 placeholder="Ideal for invitations, labels, packaging..."
                 value={newMediaDesc}
                 onChange={(e) => setNewMediaDesc(e.target.value)}
-                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2"
+                className="w-full bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-xl px-3 py-2"
               />
             </div>
           </div>
@@ -505,7 +505,7 @@ export const PrintingPricingAdmin: React.FC = () => {
                         type="text"
                         value={mediaItem.media}
                         onChange={(e) => updateMediaField(mIdx, { media: e.target.value })}
-                        className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold"
+                        className="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-3 py-2 font-bold"
                       />
                     </div>
                     <div>
@@ -514,7 +514,7 @@ export const PrintingPricingAdmin: React.FC = () => {
                         type="text"
                         value={mediaItem.tagline}
                         onChange={(e) => updateMediaField(mIdx, { tagline: e.target.value })}
-                        className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2"
+                        className="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-3 py-2"
                       />
                     </div>
                     <div>
@@ -523,7 +523,7 @@ export const PrintingPricingAdmin: React.FC = () => {
                         type="text"
                         value={mediaItem.desc}
                         onChange={(e) => updateMediaField(mIdx, { desc: e.target.value })}
-                        className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2"
+                        className="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-3 py-2"
                       />
                     </div>
                   </div>
@@ -720,14 +720,14 @@ export const PrintingPricingAdmin: React.FC = () => {
               value={config.fullCutCreasingLabel || ''}
               onChange={(e) => markDirty((prev) => ({ ...prev, fullCutCreasingLabel: e.target.value }))}
               placeholder="Service label"
-              className="bg-white border border-slate-300 rounded-xl px-3 py-2 font-semibold"
+              className="bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-xl px-3 py-2 font-semibold"
             />
             <input
               type="text"
               value={config.fullCutCreasingDesc || ''}
               onChange={(e) => markDirty((prev) => ({ ...prev, fullCutCreasingDesc: e.target.value }))}
               placeholder="Service description"
-              className="bg-white border border-slate-300 rounded-xl px-3 py-2"
+              className="bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-xl px-3 py-2"
             />
           </div>
         </div>
@@ -748,7 +748,7 @@ export const PrintingPricingAdmin: React.FC = () => {
                     type="text"
                     value={svc.name}
                     onChange={(e) => updateExtraService(svc.id, { name: e.target.value })}
-                    className="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 font-bold"
+                    className="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-2.5 py-1.5 font-bold"
                   />
                 </div>
                 <div className="md:col-span-4">
@@ -757,7 +757,7 @@ export const PrintingPricingAdmin: React.FC = () => {
                     value={svc.description}
                     onChange={(e) => updateExtraService(svc.id, { description: e.target.value })}
                     placeholder="Description"
-                    className="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5"
+                    className="w-full bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-xl px-2.5 py-1.5"
                   />
                 </div>
                 <div className="md:col-span-2 flex items-center gap-1">
@@ -781,7 +781,7 @@ export const PrintingPricingAdmin: React.FC = () => {
                         pricingMode: e.target.value === 'per_order' ? 'per_order' : 'per_sheet'
                       })
                     }
-                    className="w-full bg-white border border-slate-300 rounded-xl px-2 py-1.5 font-semibold"
+                    className="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-2 py-1.5 font-semibold"
                   >
                     <option value="per_sheet">Per Sheet</option>
                     <option value="per_order">Flat / Order</option>
@@ -827,7 +827,7 @@ export const PrintingPricingAdmin: React.FC = () => {
                 placeholder="e.g. Round Corner Cutting"
                 value={newSvcName}
                 onChange={(e) => setNewSvcName(e.target.value)}
-                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-semibold"
+                className="w-full bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-xl px-3 py-2 font-semibold"
               />
             </div>
             <div className="lg:col-span-4">
@@ -837,7 +837,7 @@ export const PrintingPricingAdmin: React.FC = () => {
                 placeholder="e.g. Smooth 4mm corner die trim per sheet"
                 value={newSvcDesc}
                 onChange={(e) => setNewSvcDesc(e.target.value)}
-                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2"
+                className="w-full bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-xl px-3 py-2"
               />
             </div>
             <div className="lg:col-span-2">
@@ -848,7 +848,7 @@ export const PrintingPricingAdmin: React.FC = () => {
                 min="0"
                 value={newSvcPrice}
                 onChange={(e) => setNewSvcPrice(Number(e.target.value))}
-                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold"
+                className="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-3 py-2 font-bold"
               />
             </div>
             <div className="lg:col-span-2">
@@ -856,7 +856,7 @@ export const PrintingPricingAdmin: React.FC = () => {
               <select
                 value={newSvcMode}
                 onChange={(e) => setNewSvcMode(e.target.value === 'per_order' ? 'per_order' : 'per_sheet')}
-                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-semibold"
+                className="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-3 py-2 font-semibold"
               >
                 <option value="per_sheet">Per Sheet</option>
                 <option value="per_order">Flat / Order</option>
