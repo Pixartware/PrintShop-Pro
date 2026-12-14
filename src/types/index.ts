@@ -317,7 +317,7 @@ export interface PrintingExtraService {
   name: string;
   description: string;
   price: number;
-  pricingMode?: 'per_sheet' | 'per_order';
+  pricingMode?: 'per_sheet' | 'per_order' | 'per_qty';
   active: boolean;
   badgeColor?: 'blue' | 'indigo' | 'orange' | 'emerald' | 'purple';
 }

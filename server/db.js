@@ -159,9 +159,9 @@ const DEFAULT_PRINTING_CONFIG = {
     {
       id: "svc-center-pinning-booklet",
       name: "Center Pinning & Booklet",
-      description: "Saddle-stitch center wire pinning & folding per page / sheet for catalogs, brochures, and booklets.",
+      description: "Saddle-stitch center wire pinning & folding per page / booklet qty.",
       price: 11,
-      pricingMode: "per_sheet",
+      pricingMode: "per_qty",
       active: true,
       badgeColor: "indigo"
     },
@@ -790,7 +790,7 @@ class Database {
             name: String(svc.name).trim(),
             description: String(svc.description || '').trim(),
             price: Math.max(0, Number(svc.price) || 0),
-            pricingMode: svc.pricingMode === 'per_order' ? 'per_order' : 'per_sheet',
+            pricingMode: ['per_order', 'per_qty'].includes(svc.pricingMode) ? svc.pricingMode : 'per_sheet',
             active: svc.active !== false,
             badgeColor: ['blue', 'indigo', 'orange', 'emerald', 'purple'].includes(svc.badgeColor)
               ? svc.badgeColor

@@ -48,7 +48,7 @@ export const PrintingPricingAdmin: React.FC = () => {
   const [newSvcName, setNewSvcName] = useState('');
   const [newSvcDesc, setNewSvcDesc] = useState('');
   const [newSvcPrice, setNewSvcPrice] = useState<number>(5);
-  const [newSvcMode, setNewSvcMode] = useState<'per_sheet' | 'per_order'>('per_sheet');
+  const [newSvcMode, setNewSvcMode] = useState<'per_sheet' | 'per_order' | 'per_qty'>('per_sheet');
 
   useEffect(() => {
     const loadLatest = async () => {
@@ -878,13 +878,14 @@ export const PrintingPricingAdmin: React.FC = () => {
                     value={svc.pricingMode || 'per_sheet'}
                     onChange={(e) =>
                       updateExtraService(svc.id, {
-                        pricingMode: e.target.value === 'per_order' ? 'per_order' : 'per_sheet'
+                        pricingMode: (['per_order', 'per_qty'].includes(e.target.value) ? e.target.value : 'per_sheet') as any
                       })
                     }
                     className="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-2 py-1.5 font-semibold"
                   >
                     <option value="per_sheet">Per Sheet</option>
                     <option value="per_order">Flat / Order</option>
+                    <option value="per_qty">Custom Qty (₹ × Qty)</option>
                   </select>
                 </div>
                 <div className="md:col-span-1 flex items-center justify-end gap-1.5">
@@ -955,11 +956,12 @@ export const PrintingPricingAdmin: React.FC = () => {
               <label className="block font-semibold text-slate-600 mb-1">Charge Mode</label>
               <select
                 value={newSvcMode}
-                onChange={(e) => setNewSvcMode(e.target.value === 'per_order' ? 'per_order' : 'per_sheet')}
+                onChange={(e) => setNewSvcMode((['per_order', 'per_qty'].includes(e.target.value) ? e.target.value : 'per_sheet') as any)}
                 className="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-3 py-2 font-semibold"
               >
                 <option value="per_sheet">Per Sheet</option>
                 <option value="per_order">Flat / Order</option>
+                <option value="per_qty">Custom Qty (₹ × Qty)</option>
               </select>
             </div>
             <div className="lg:col-span-1">

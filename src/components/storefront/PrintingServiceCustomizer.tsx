@@ -148,9 +148,9 @@ export const DEFAULT_PRINTING_CONFIG: PrintingConfig = {
     {
       id: "svc-center-pinning-booklet",
       name: "Center Pinning & Booklet",
-      description: "Saddle-stitch center wire pinning & folding per page / sheet for catalogs, brochures, and booklets.",
+      description: "Saddle-stitch center wire pinning & folding per page / booklet qty.",
       price: 11,
-      pricingMode: "per_sheet",
+      pricingMode: "per_qty",
       active: true,
       badgeColor: "indigo"
     },
@@ -274,6 +274,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
   const [hasHalfCut, setHasHalfCut] = useState<boolean>(false);
   const [hasFullCutCreasing, setHasFullCutCreasing] = useState<boolean>(false);
   const [selectedExtraIds, setSelectedExtraIds] = useState<string[]>([]);
+  const [extraServiceQtys, setExtraServiceQtys] = useState<Record<string, number>>({});
   const [quantity, setQuantity] = useState<number>(10);
   const [notes, setNotes] = useState<string>('');
   
@@ -333,19 +334,30 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
 
   const chosenExtraServices = activeExtraServices.filter(s => selectedExtraIds.includes(s.id));
   const perSheetExtrasCost = chosenExtraServices
-    .filter(s => s.pricingMode !== 'per_order')
+    .filter(s => s.pricingMode !== 'per_order' && s.pricingMode !== 'per_qty')
     .reduce((sum, s) => sum + (Number(s.price) || 0), 0);
   const perOrderExtrasCost = chosenExtraServices
     .filter(s => s.pricingMode === 'per_order')
     .reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+  const getSvcQty = (id: string) => Math.max(1, Number(extraServiceQtys[id] || 1));
+  const perQtyExtrasCost = chosenExtraServices
+    .filter(s => s.pricingMode === 'per_qty')
+    .reduce((sum, s) => sum + (Number(s.price) || 0) * getSvcQty(s.id), 0);
+  const fixedExtrasTotal = perOrderExtrasCost + perQtyExtrasCost;
 
   const unitCost = Number((baseCost + laminationCost + halfCutCost + fullCutCost + perSheetExtrasCost).toFixed(2));
-  const totalAmount = Math.round(unitCost * quantity + perOrderExtrasCost);
+  const totalAmount = Math.round(unitCost * quantity + fixedExtrasTotal);
 
   const toggleExtraService = (id: string) => {
     setSelectedExtraIds(prev =>
       prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
     );
+  };
+
+  const setExtraServiceQty = (id: string, nextQty: number) => {
+    const cleanQty = Math.max(1, Math.floor(Number(nextQty) || 1));
+    setExtraServiceQtys(prev => ({ ...prev, [id]: cleanQty }));
+    setSelectedExtraIds(prev => (prev.includes(id) ? prev : [...prev, id]));
   };
 
   // Handle File Uploads (ZIP, RAR, PDF, CDR, PSD, AI, JPG, PNG)
@@ -401,7 +413,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
     if (hasHalfCut) sizeLabel += ` • Kiss-Cut Half Cut`;
     if (hasFullCutCreasing && fullCutEnabled) sizeLabel += ` • ${printingConfig.fullCutCreasingLabel || 'Full Cut & Creasing'}`;
     if (chosenExtraServices.length > 0) {
-      sizeLabel += ` • ${chosenExtraServices.map(s => s.name).join(' • ')}`;
+      sizeLabel += ` • ${chosenExtraServices.map(s => (s.pricingMode === 'per_qty' ? `${s.name} (×${getSvcQty(s.id)})` : s.name)).join(' • ')}`;
     }
 
     const mappedPhotos: UploadedPhotoInfo[] = uploadedFiles.map(f => ({
@@ -412,6 +424,9 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
     }));
 
     const effectiveUnitPrice = quantity > 0 ? Number((totalAmount / quantity).toFixed(2)) : unitCost;
+    const formattedExtras = chosenExtraServices.map(s =>
+      s.pricingMode === 'per_qty' ? `${s.name} (×${getSvcQty(s.id)})` : s.name
+    );
 
     addToCart({
       product_id: product?.id || 'prod-sync-personalized_print_service',
@@ -429,9 +444,9 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
         notes: notes || undefined,
         photos: mappedPhotos,
         event_name: 'Commercial Digital Print',
-        contact_info: `Media: ${selectedMediaName}, Size: ${selectedSizeName}, Lam: ${hasLamination ? laminationType : 'No'}, KissCut: ${hasHalfCut ? 'Yes' : 'No'}${chosenExtraServices.length ? `, Services: ${chosenExtraServices.map(s => s.name).join(', ')}` : ''}, Files: ${uploadedFiles.length}`
+        contact_info: `Media: ${selectedMediaName}, Size: ${selectedSizeName}, Lam: ${hasLamination ? laminationType : 'No'}, KissCut: ${hasHalfCut ? 'Yes' : 'No'}${formattedExtras.length ? `, Services: ${formattedExtras.join(', ')}` : ''}, Files: ${uploadedFiles.length}`
       },
-      selected_extras: chosenExtraServices.map(s => s.name)
+      selected_extras: formattedExtras
     });
 
     setSuccessToast(true);
@@ -855,30 +870,38 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
               {/* Option D+: Dynamic Extra Finishing / Printing Services added from Admin Panel */}
               {activeExtraServices.map((svc) => {
                 const isChecked = selectedExtraIds.includes(svc.id);
+                const isPerQty = svc.pricingMode === 'per_qty';
+                const svcQty = getSvcQty(svc.id);
                 return (
                   <div
                     key={svc.id}
-                    className={`p-4 rounded-2xl border transition-all ${
+                    className={`p-3.5 sm:p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                       isChecked
                         ? 'bg-indigo-50/80 dark:bg-indigo-950/40 border-indigo-500 dark:border-indigo-600'
                         : 'bg-slate-50/70 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800'
                     }`}
                   >
-                    <label className="flex items-center gap-3 cursor-pointer select-none">
+                    <label className="flex items-start sm:items-center gap-3 cursor-pointer select-none min-w-0 flex-1">
                       <input
                         type="checkbox"
                         checked={isChecked}
                         onChange={() => toggleExtraService(svc.id)}
-                        className="w-5 h-5 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500 cursor-pointer"
+                        className="w-5 h-5 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500 cursor-pointer shrink-0 mt-0.5 sm:mt-0"
                       />
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-bold text-sm text-slate-900 dark:text-white">
                             {svc.name}
                           </span>
                           <span className="text-[11px] bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 px-2.5 py-0.5 rounded-full font-bold">
                             {isApproved
-                              ? `+₹${Number(svc.price).toFixed(2)} ${svc.pricingMode === 'per_order' ? '(flat per order)' : '/ sheet'}`
+                              ? `+₹${Number(svc.price).toFixed(2)} ${
+                                  svc.pricingMode === 'per_order'
+                                    ? '(flat per order)'
+                                    : isPerQty
+                                    ? '/ page'
+                                    : '/ sheet'
+                                }`
                               : 'Member Rate'}
                           </span>
                         </div>
@@ -889,6 +912,48 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                         )}
                       </div>
                     </label>
+
+                    {isPerQty && (
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex items-center gap-2 self-end sm:self-center shrink-0 pl-8 sm:pl-0"
+                      >
+                        <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                          Qty:
+                        </span>
+                        <div className="flex items-center border border-indigo-200 dark:border-indigo-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-2xs">
+                          <button
+                            type="button"
+                            onClick={() => setExtraServiceQty(svc.id, Math.max(1, svcQty - 1))}
+                            className="px-2.5 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800 cursor-pointer"
+                            aria-label={`Decrease ${svc.name} quantity`}
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <input
+                            type="number"
+                            min="1"
+                            value={svcQty}
+                            onChange={(e) => setExtraServiceQty(svc.id, parseInt(e.target.value, 10) || 1)}
+                            className="w-12 text-center text-xs font-extrabold text-slate-900 dark:text-white bg-transparent outline-none py-1"
+                            aria-label={`${svc.name} quantity`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setExtraServiceQty(svc.id, svcQty + 1)}
+                            className="px-2.5 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800 cursor-pointer"
+                            aria-label={`Increase ${svc.name} quantity`}
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        {isApproved && isChecked && (
+                          <span className="text-xs font-extrabold text-indigo-700 dark:text-indigo-300 min-w-[46px] text-right">
+                            ₹{(Number(svc.price) * svcQty).toFixed(0)}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -992,7 +1057,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                         <span>+₹{fullCutCost.toFixed(2)}</span>
                       </div>
                     )}
-                    {chosenExtraServices.filter(s => s.pricingMode !== 'per_order').map(svc => (
+                    {chosenExtraServices.filter(s => s.pricingMode !== 'per_order' && s.pricingMode !== 'per_qty').map(svc => (
                       <div key={svc.id} className="flex justify-between text-slate-600 dark:text-slate-300">
                         <span>{svc.name}:</span>
                         <span>+₹{Number(svc.price).toFixed(2)}</span>
@@ -1007,6 +1072,16 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                         ₹{unitCost.toFixed(2)} / sheet
                       </span>
                     </div>
+
+                    {chosenExtraServices.filter(s => s.pricingMode === 'per_qty').map(svc => {
+                      const q = getSvcQty(svc.id);
+                      return (
+                        <div key={svc.id} className="flex justify-between text-slate-600 dark:text-slate-300 pt-1">
+                          <span>{svc.name} (₹{Number(svc.price).toFixed(2)} × {q}):</span>
+                          <span>+₹{(Number(svc.price) * q).toFixed(2)}</span>
+                        </div>
+                      );
+                    })}
 
                     {chosenExtraServices.filter(s => s.pricingMode === 'per_order').map(svc => (
                       <div key={svc.id} className="flex justify-between text-slate-600 dark:text-slate-300 pt-1">
@@ -1024,7 +1099,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                           ₹{totalAmount.toLocaleString('en-IN')}
                         </span>
                         <span className="text-[10px] text-slate-400 block font-medium">
-                          (₹{unitCost.toFixed(2)} × {quantity} sheets{perOrderExtrasCost > 0 ? ` + ₹${perOrderExtrasCost.toFixed(0)} flat` : ''})
+                          (₹{unitCost.toFixed(2)} × {quantity} sheets{fixedExtrasTotal > 0 ? ` + ₹${fixedExtrasTotal.toFixed(0)} addons` : ''})
                         </span>
                       </div>
                     </div>
@@ -1196,7 +1271,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                       ₹{totalAmount.toLocaleString('en-IN')}
                     </span>
                     <span className="text-xs text-slate-500">
-                      (₹{unitCost.toFixed(2)} × {quantity} sheets{perOrderExtrasCost > 0 ? ` + ₹${perOrderExtrasCost.toFixed(0)} flat` : ''})
+                      (₹{unitCost.toFixed(2)} × {quantity} sheets{fixedExtrasTotal > 0 ? ` + ₹${fixedExtrasTotal.toFixed(0)} addons` : ''})
                     </span>
                   </div>
                   <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-0.5">
