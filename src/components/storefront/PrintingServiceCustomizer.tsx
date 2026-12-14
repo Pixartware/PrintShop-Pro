@@ -807,7 +807,11 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                           {isApproved ? `+₹${currentSizeDef.cutting} / sheet` : 'Member Rate'}
                         </span>
                       ) : (
-                        <span className="text-[10px] text-slate-400 italic">Available on Sticker Sheet &amp; Opaque/Transparent media</span>
+                        <span className="text-[10px] text-slate-400 italic">
+                          {isApproved
+                            ? `Available on Sticker Sheet & Opaque/Transparent (+₹${activeMediaList.flatMap(m => m.sizes.map(s => s.cutting)).find((v): v is number => v !== null && v !== undefined) ?? 8} / sheet)`
+                            : 'Available on Sticker Sheet & Opaque/Transparent media'}
+                        </span>
                       )}
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">

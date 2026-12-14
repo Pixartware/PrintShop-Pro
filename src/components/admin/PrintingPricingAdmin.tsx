@@ -424,6 +424,8 @@ export const PrintingPricingAdmin: React.FC = () => {
           const isActive = mediaItem.active !== false;
           const minPrice = mediaItem.sizes.length > 0 ? Math.min(...mediaItem.sizes.map((s) => s.baseCost)) : 0;
           const maxPrice = mediaItem.sizes.length > 0 ? Math.max(...mediaItem.sizes.map((s) => s.baseCost)) : 0;
+          const lamPrices = mediaItem.sizes.map((s) => s.lamination).filter((v): v is number => v !== null && v !== undefined);
+          const cutPrices = mediaItem.sizes.map((s) => s.cutting).filter((v): v is number => v !== null && v !== undefined);
 
           return (
             <div
@@ -450,6 +452,16 @@ export const PrintingPricingAdmin: React.FC = () => {
                       <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                         ₹{minPrice === maxPrice ? minPrice : `${minPrice} – ₹${maxPrice}`} / sheet
                       </span>
+                      {lamPrices.length > 0 && (
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                          Lam: ₹{Math.min(...lamPrices)}{Math.min(...lamPrices) !== Math.max(...lamPrices) ? `–₹${Math.max(...lamPrices)}` : ''}
+                        </span>
+                      )}
+                      {cutPrices.length > 0 && (
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200">
+                          Half Cut: ₹{Math.min(...cutPrices)}{Math.min(...cutPrices) !== Math.max(...cutPrices) ? `–₹${Math.max(...cutPrices)}` : ''}
+                        </span>
+                      )}
                       {!isActive && (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">
                           Hidden from Storefront
@@ -681,6 +693,94 @@ export const PrintingPricingAdmin: React.FC = () => {
             </p>
           </div>
         </div>
+
+        {/* Sticker Half-Cut (Kiss Cut) Global Quick Editor */}
+        {(() => {
+          const cutRates = config.mediaList
+            .flatMap((m) => m.sizes.map((s) => s.cutting))
+            .filter((v): v is number => v !== null && v !== undefined);
+          const currentHalfCutRate = cutRates.length > 0 ? cutRates[0] : 8;
+
+          return (
+            <div className="p-4 rounded-2xl border border-orange-200 bg-orange-50/50 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span className="text-xs font-extrabold text-orange-950 block">
+                    Half Cut (Sticker Kiss Cut) — Quick Rate &amp; Media Toggle
+                  </span>
+                  <span className="text-[11px] text-orange-800/80">
+                    અહીંથી Half Cut નો ભાવ બદલશો એટલે બધા Half-Cut સપોર્ટેડ મીડિયા (Sticker Sheet, Opaque/Transparent વગેરે) માં તરત લાગુ થઈ જશે.
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="font-bold text-slate-700">Half Cut Price (₹/sheet):</span>
+                  <input
+                    type="number"
+                    step="0.25"
+                    min="0"
+                    value={currentHalfCutRate}
+                    onChange={(e) => {
+                      const nextRate = Math.max(0, Number(e.target.value) || 0);
+                      markDirty((prev) => ({
+                        ...prev,
+                        mediaList: prev.mediaList.map((m) => ({
+                          ...m,
+                          sizes: m.sizes.map((sz) =>
+                            sz.cutting !== null && sz.cutting !== undefined
+                              ? { ...sz, cutting: nextRate }
+                              : sz
+                          )
+                        }))
+                      }));
+                    }}
+                    className="w-24 bg-white border border-orange-300 rounded-xl px-2.5 py-1.5 font-bold text-orange-700"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="text-[11px] font-bold text-slate-600 mr-1">Enabled On Media:</span>
+                {config.mediaList.map((m, mIdx) => {
+                  const enabledOnMedia = m.sizes.some((sz) => sz.cutting !== null && sz.cutting !== undefined);
+                  return (
+                    <label
+                      key={`${m.media}-hc-${mIdx}`}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition-all ${
+                        enabledOnMedia
+                          ? 'bg-orange-100 text-orange-900 border-orange-300'
+                          : 'bg-white text-slate-500 border-slate-200 hover:border-orange-200'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={enabledOnMedia}
+                        onChange={(e) => {
+                          const enable = e.target.checked;
+                          markDirty((prev) => ({
+                            ...prev,
+                            mediaList: prev.mediaList.map((item, idx) =>
+                              idx !== mIdx
+                                ? item
+                                : {
+                                    ...item,
+                                    sizes: item.sizes.map((sz) => ({
+                                      ...sz,
+                                      cutting: enable ? currentHalfCutRate : null
+                                    }))
+                                  }
+                            )
+                          }));
+                        }}
+                        className="rounded text-orange-600"
+                      />
+                      <span>{m.media}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Full Cut & Creasing Global Row */}
         <div className="p-4 rounded-2xl border border-indigo-200 bg-indigo-50/40 space-y-3">

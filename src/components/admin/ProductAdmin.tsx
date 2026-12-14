@@ -281,6 +281,16 @@ export const ProductAdmin: React.FC = () => {
                   </td>
                   <td className="py-3 px-4 text-right">
                     <div className="flex items-center justify-end gap-1.5">
+                      {(prod.sku === 'PERSONALIZED_PRINT_SERVICE' || prod.sku === 'APP_PRINT_SERVICE' || prod.id === 'PERSONALIZED_PRINT_SERVICE') && (
+                        <button
+                          type="button"
+                          onClick={() => setSectionTab('printing')}
+                          className="px-2.5 py-1 bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 rounded-lg text-[10px] font-bold cursor-pointer"
+                          title="Edit Print, Lamination, Half Cut & Cutting Rates"
+                        >
+                          Edit Print &amp; Half Cut Rates
+                        </button>
+                      )}
                       <button
                         onClick={() => openEditProduct(prod)}
                         className="p-1.5 hover:bg-slate-100 text-slate-600 rounded-lg"
@@ -453,6 +463,22 @@ export const ProductAdmin: React.FC = () => {
 
               {activeTab === 'pricing' && (
                 <div className="space-y-4">
+                  <div className="p-3.5 rounded-2xl bg-orange-50 border border-orange-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-orange-950">
+                      પ્રિન્ટ, પેપર, લેમિનેશન, Sticker Half Cut (₹8) અને Full Cut &amp; Creasing ના ભાવ સેટ કરવા માટે Print Matrix એડિટર વાપરો:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsEditing(false);
+                        setSectionTab('printing');
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold cursor-pointer"
+                    >
+                      Open Print &amp; Half Cut Pricing
+                    </button>
+                  </div>
+
                   <div className="grid grid-cols-3 gap-3">
                     <div>
                       <label className="text-xs font-bold text-slate-700 block mb-1">Base Price (₹)</label>
