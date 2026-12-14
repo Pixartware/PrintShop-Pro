@@ -28,12 +28,23 @@ interface SoftwareHubViewProps {
 
 export const SoftwareHubView: React.FC<SoftwareHubViewProps> = ({ onSelectSoftware, onRequireAuth }) => {
   const { isApproved, isPending } = useCustomerAuth();
-  const { settings } = useSettings();
+  const { settings, updateSettingsCache } = useSettings();
   const softwareControls = settings.software_controls || {};
   const [selectedCategory, setSelectedCategory] = useState<'all' | SoftwareCategory>('all');
   const [selectedSubCategory, setSelectedSubCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    fetch(`/api/software/controls?t=${Date.now()}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (json?.success && json.data) {
+          updateSettingsCache({ software_controls: json.data });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const visibleCatalog = useMemo(() => {
     return SOFTWARE_CATALOG.filter((item) => {

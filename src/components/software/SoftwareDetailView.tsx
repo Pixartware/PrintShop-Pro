@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft,
   Download,
@@ -42,12 +42,23 @@ export const SoftwareDetailView: React.FC<SoftwareDetailViewProps> = ({
   onSelectSoftware,
   onRequireAuth
 }) => {
-  const { settings } = useSettings();
+  const { settings, updateSettingsCache } = useSettings();
   const { isApproved, isPending, isLoggedIn } = useCustomerAuth();
   const [activeShotIdx, setActiveShotIdx] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [downloadStarted, setDownloadStarted] = useState(false);
+
+  useEffect(() => {
+    fetch(`/api/software/controls?t=${Date.now()}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (json?.success && json.data) {
+          updateSettingsCache({ software_controls: json.data });
+        }
+      })
+      .catch(() => {});
+  }, [item.id]);
 
   const softwareControls = settings.software_controls || {};
   const itemControl = softwareControls[item.id] || softwareControls[item.slug] || {};

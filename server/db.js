@@ -881,6 +881,162 @@ class Database {
     }
   }
 
+  getRemoteConfig() {
+    const kvUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+    const kvToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+    if (kvUrl && kvToken) {
+      return {
+        type: process.env.KV_REST_API_URL ? 'vercel-kv' : 'upstash-redis',
+        url: kvUrl.replace(/\/+$/, ''),
+        token: kvToken
+      };
+    }
+
+    const fbUrl = process.env.FIREBASE_RTDB_URL;
+    if (fbUrl) {
+      return {
+        type: 'firebase-rtdb',
+        url: fbUrl.replace(/\/+$/, ''),
+        secret: process.env.FIREBASE_RTDB_SECRET || ''
+      };
+    }
+
+    return null;
+  }
+
+  isRemotePersistenceEnabled() {
+    return Boolean(this.getRemoteConfig());
+  }
+
+  getPersistenceStatus() {
+    const remote = this.getRemoteConfig();
+    if (remote) {
+      return {
+        persistent: true,
+        backend: remote.type,
+        isVercel: Boolean(process.env.VERCEL)
+      };
+    }
+    if (process.env.VERCEL) {
+      return {
+        persistent: false,
+        backend: 'ephemeral-tmp',
+        isVercel: true
+      };
+    }
+    return {
+      persistent: true,
+      backend: 'local-disk',
+      isVercel: false
+    };
+  }
+
+  async syncFromRemote(force = false) {
+    const remote = this.getRemoteConfig();
+    if (!remote) return false;
+
+    const now = Date.now();
+    if (!force && this._lastRemoteSyncAt && now - this._lastRemoteSyncAt < 1500) {
+      return true;
+    }
+
+    if (this._syncPromise) {
+      return this._syncPromise;
+    }
+
+    this._syncPromise = (async () => {
+      try {
+        let parsed = null;
+        if (remote.type === 'vercel-kv' || remote.type === 'upstash-redis') {
+          const res = await fetch(`${remote.url}/get/printshop_pro_state_v1`, {
+            headers: { Authorization: `Bearer ${remote.token}` },
+            signal: AbortSignal.timeout(4000)
+          });
+          if (res.ok) {
+            const json = await res.json();
+            if (json && json.result) {
+              parsed = typeof json.result === 'string' ? JSON.parse(json.result) : json.result;
+            }
+          }
+        } else if (remote.type === 'firebase-rtdb') {
+          const authQuery = remote.secret ? `?auth=${encodeURIComponent(remote.secret)}` : '';
+          const res = await fetch(`${remote.url}/printshop_pro_state_v1.json${authQuery}`, {
+            signal: AbortSignal.timeout(4000)
+          });
+          if (res.ok) {
+            const json = await res.json();
+            if (json && typeof json === 'object') {
+              parsed = json;
+            }
+          }
+        }
+
+        if (parsed && typeof parsed === 'object') {
+          this.data = {
+            ...this.data,
+            ...parsed,
+            settings: {
+              ...(this.data.settings || {}),
+              ...(parsed.settings || {})
+            }
+          };
+          this.ensureSecuritySettings();
+          this.save();
+        }
+        this._lastRemoteSyncAt = Date.now();
+        return true;
+      } catch (err) {
+        console.warn('[DB] Remote sync read notice:', err.message);
+        return false;
+      } finally {
+        this._syncPromise = null;
+      }
+    })();
+
+    return this._syncPromise;
+  }
+
+  async flushRemote() {
+    const remote = this.getRemoteConfig();
+    if (!remote) return false;
+
+    try {
+      const payloadStr = JSON.stringify(this.data);
+      if (remote.type === 'vercel-kv' || remote.type === 'upstash-redis') {
+        const res = await fetch(remote.url, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${remote.token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(['SET', 'printshop_pro_state_v1', payloadStr]),
+          signal: AbortSignal.timeout(5000)
+        });
+        if (!res.ok) {
+          console.warn('[DB] Remote Redis flush returned status:', res.status);
+          return false;
+        }
+      } else if (remote.type === 'firebase-rtdb') {
+        const authQuery = remote.secret ? `?auth=${encodeURIComponent(remote.secret)}` : '';
+        const res = await fetch(`${remote.url}/printshop_pro_state_v1.json${authQuery}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: payloadStr,
+          signal: AbortSignal.timeout(5000)
+        });
+        if (!res.ok) {
+          console.warn('[DB] Remote Firebase flush returned status:', res.status);
+          return false;
+        }
+      }
+      this._lastRemoteSyncAt = Date.now();
+      return true;
+    } catch (err) {
+      console.warn('[DB] Remote flush warning:', err.message);
+      return false;
+    }
+  }
+
   // Master ordered category list for Akshar PrintShop Pro
   static ORDERED_CATEGORIES = [
     "Personalized Print Service",

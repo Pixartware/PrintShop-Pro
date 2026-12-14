@@ -80,6 +80,44 @@ app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
+// Remote persistence sync + anti-stale-cache middleware for Vercel / serverless multi-instance consistency
+app.use(async (req, res, next) => {
+  try {
+    if (req.path.startsWith('/api')) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    }
+
+    if (db.isRemotePersistenceEnabled() && (req.path.startsWith('/api') || req.path.startsWith('/software'))) {
+      const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
+      const isCriticalRead =
+        req.path === '/api/settings' ||
+        req.path === '/api/software/controls' ||
+        req.path === '/api/printing-config' ||
+        req.path.startsWith('/api/admin') ||
+        req.path.startsWith('/software');
+      await db.syncFromRemote(isMutation || isCriticalRead);
+
+      if (isMutation) {
+        const origJson = res.json.bind(res);
+        res.json = (body) => {
+          if (res.statusCode >= 400) {
+            return origJson(body);
+          }
+          db.flushRemote()
+            .catch((err) => console.warn('[Server] Remote flush warning:', err.message))
+            .finally(() => origJson(body));
+          return res;
+        };
+      }
+    }
+  } catch (err) {
+    console.warn('[Server] Sync middleware notice:', err.message);
+  }
+  next();
+});
+
 // Static uploads serving
 const uploadsDir = process.env.VERCEL
   ? path.join('/tmp', 'uploads')
@@ -1063,6 +1101,10 @@ app.put('/api/printing-config', requireAdmin, (req, res) => {
 // ==========================================
 // 9.2 SOFTWARE HUB VISIBILITY & DOWNLOAD CONTROLS
 // ==========================================
+app.get('/api/admin/persistence-status', requireAdmin, (req, res) => {
+  res.json({ success: true, data: db.getPersistenceStatus() });
+});
+
 app.get('/api/software/controls', (req, res) => {
   res.json({ success: true, data: db.getSoftwareControls() });
 });
@@ -1328,7 +1370,7 @@ function renderProductShareHtml(req, res, targetSku) {
   html = html.replace(/<meta\s+name=["']twitter:url["'][^>]*>/i, `<meta name="twitter:url" content="${canonicalUrl}" />`);
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300');
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   return res.send(html);
 }
 
@@ -1431,7 +1473,7 @@ function renderSoftwareShareHtml(req, res) {
   html = html.replace(/<meta\s+name=["']twitter:url["'][^>]*>/i, `<meta name="twitter:url" content="${canonicalUrl}" />`);
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300');
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   return res.send(html);
 }
 

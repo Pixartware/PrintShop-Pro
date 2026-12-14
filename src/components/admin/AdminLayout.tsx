@@ -19,7 +19,9 @@ import {
   LogOut,
   Lock,
   KeyRound,
-  Cpu
+  Cpu,
+  AlertTriangle,
+  Database
 } from 'lucide-react';
 
 interface AdminLayoutProps {
@@ -41,6 +43,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   const [pinError, setPinError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [pendingUsersCount, setPendingUsersCount] = useState<number>(0);
+  const [persistenceStatus, setPersistenceStatus] = useState<{
+    persistent: boolean;
+    backend: string;
+    isVercel: boolean;
+  } | null>(null);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -49,6 +56,15 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       .then((d) => {
         if (d?.counts?.pending !== undefined) {
           setPendingUsersCount(d.counts.pending);
+        }
+      })
+      .catch(() => {});
+
+    adminFetch('/api/admin/persistence-status')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.data) {
+          setPersistenceStatus(d.data);
         }
       })
       .catch(() => {});
@@ -267,6 +283,28 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
           {/* Verified Studio Admin Badge & Profile */}
           <div className="flex items-center gap-3">
+            {persistenceStatus && (
+              <div
+                className={`hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold shadow-xs ${
+                  persistenceStatus.persistent
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    : 'bg-amber-50 border-amber-300 text-amber-900'
+                }`}
+                title={
+                  persistenceStatus.persistent
+                    ? `Permanent database active (${persistenceStatus.backend})`
+                    : 'Vercel temporary /tmp storage — connect Upstash Redis / Vercel KV for permanent saves'
+                }
+              >
+                <Database className="w-3.5 h-3.5" />
+                <span>
+                  {persistenceStatus.persistent
+                    ? `DB: ${persistenceStatus.backend}`
+                    : 'Temp Storage (/tmp)'}
+                </span>
+              </div>
+            )}
+
             <div className="flex items-center gap-1.5 bg-blue-50 px-3 py-1.5 rounded-xl border border-blue-200/80 shadow-xs">
               <ShieldCheck className="w-4 h-4 text-blue-700" />
               <span className="text-xs font-bold text-blue-950">Secured Session</span>
@@ -288,7 +326,20 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
         </header>
 
         {/* Tab View Container */}
-        <main className="flex-1 p-6 sm:p-8 overflow-y-auto">
+        <main className="flex-1 p-6 sm:p-8 overflow-y-auto space-y-6">
+          {persistenceStatus && !persistenceStatus.persistent && (
+            <div className="bg-amber-50 border border-amber-300 rounded-2xl p-4 flex items-start gap-3 text-xs text-amber-950 shadow-xs">
+              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-extrabold">
+                  મહત્ત્વની નોંધ: Vercel પર હજી કાયમી ડેટાબેઝ (Upstash Redis / Vercel KV) કનેક્ટ નથી
+                </p>
+                <p className="leading-relaxed text-amber-900">
+                  અત્યારે ફેરફારો Vercel ના હંગામી <code className="bg-amber-100 px-1 rounded">/tmp</code> સ્ટોરેજમાં સેવ થાય છે, જેથી થોડી વાર પછી સર્વર રિસ્ટાર્ટ થતાં Software Block, Print Prices કે User Approvals રીસેટ થઈ જાય છે. કાયમી સેવ માટે Vercel Dashboard → <strong>Storage</strong> → <strong>Create Upstash Redis (Free)</strong> કનેક્ટ કરીને Redeploy કરો — ત્યાર પછી બધા ફેરફાર 100% કાયમી રહેશે.
+                </p>
+              </div>
+            </div>
+          )}
           {children}
         </main>
       </div>
