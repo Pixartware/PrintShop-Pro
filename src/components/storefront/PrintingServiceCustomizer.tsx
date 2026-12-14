@@ -447,7 +447,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
             LEFT COLUMN: INTERACTIVE SLIDESHOW & SPECIFICATION GUIDES
             Fixed: object-contain with zero banner cropping!
            ======================================================== */}
-        <div className="lg:col-span-5 xl:col-span-5 sticky top-24 space-y-4">
+        <div className="lg:col-span-5 xl:col-span-5 lg:sticky lg:top-24 space-y-4">
           <div 
             className="bg-white dark:bg-slate-900 rounded-3xl p-4 shadow-xl shadow-slate-900/5 dark:shadow-black/40 border border-slate-200/90 dark:border-slate-800 relative group transition-colors"
             onMouseEnter={() => setIsAutoSlidePaused(true)}
@@ -732,7 +732,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                       className="w-5 h-5 rounded text-blue-600 border-slate-300 focus:ring-blue-500 cursor-pointer disabled:opacity-40"
                     />
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="font-bold text-sm text-slate-900 dark:text-white">
                           Thermal Lamination Film
                         </span>
@@ -753,9 +753,9 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
 
                 {/* Sub-selector for Gloss vs Matte */}
                 {hasLamination && currentSizeDef.lamination !== null && (
-                  <div className="mt-3 pt-3 border-t border-blue-200/80 dark:border-blue-900/60 flex items-center gap-4">
+                  <div className="mt-3 pt-3 border-t border-blue-200/80 dark:border-blue-900/60 flex flex-wrap items-center gap-2.5 sm:gap-4">
                     <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Lamination Finish:</span>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={() => setLaminationType('Gloss')}
@@ -921,7 +921,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Order Quantity (Sheets)
                 </label>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <div className="flex items-center border border-slate-300 dark:border-slate-700 rounded-xl overflow-hidden bg-slate-50 dark:bg-slate-800">
                     <button
                       type="button"
