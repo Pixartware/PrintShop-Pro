@@ -440,21 +440,21 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
   };
 
   return (
-    <div className="w-full">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 xl:gap-10 items-start">
+    <div className="w-full max-w-full overflow-x-clip">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 xl:gap-10 items-start">
         
         {/* ========================================================
             LEFT COLUMN: INTERACTIVE SLIDESHOW & SPECIFICATION GUIDES
-            Fixed: object-contain with zero banner cropping!
+            Fixed: min-w-0 prevents horizontal overflow from thumbnail strip on mobile!
            ======================================================== */}
-        <div className="lg:col-span-5 xl:col-span-5 lg:sticky lg:top-24 space-y-4">
+        <div className="lg:col-span-5 xl:col-span-5 lg:sticky lg:top-24 space-y-4 min-w-0 w-full">
           <div 
-            className="bg-white dark:bg-slate-900 rounded-3xl p-4 shadow-xl shadow-slate-900/5 dark:shadow-black/40 border border-slate-200/90 dark:border-slate-800 relative group transition-colors"
+            className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-3 sm:p-4 shadow-xl shadow-slate-900/5 dark:shadow-black/40 border border-slate-200/90 dark:border-slate-800 relative group transition-colors min-w-0 max-w-full"
             onMouseEnter={() => setIsAutoSlidePaused(true)}
             onMouseLeave={() => setIsAutoSlidePaused(false)}
           >
             {/* Active Slideshow Viewer with object-contain (100% full uncropped image) */}
-            <div className="w-full aspect-square sm:aspect-[4/3] md:aspect-square max-h-[580px] rounded-2xl overflow-hidden bg-slate-950/5 dark:bg-black/60 relative flex items-center justify-center border border-slate-200/60 dark:border-slate-800">
+            <div className="w-full aspect-[4/3] md:aspect-square max-h-[320px] sm:max-h-[580px] rounded-xl sm:rounded-2xl overflow-hidden bg-slate-950/5 dark:bg-black/60 relative flex items-center justify-center border border-slate-200/60 dark:border-slate-800">
               <img
                 src={PRINT_SERVICE_SLIDES[activeImageIndex].url}
                 alt={PRINT_SERVICE_SLIDES[activeImageIndex].title}
@@ -513,7 +513,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
             </div>
 
             {/* Thumbnail Strip */}
-            <div className="mt-3 flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
+            <div className="mt-3 flex gap-2 overflow-x-auto pb-1 scrollbar-thin max-w-full">
               {PRINT_SERVICE_SLIDES.map((slide, idx) => (
                 <button
                   key={idx}
@@ -555,44 +555,44 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
         {/* ========================================================
             RIGHT COLUMN: COMMERCIAL CONFIGURATOR & PRICING
            ======================================================== */}
-        <div className="lg:col-span-7 xl:col-span-7 space-y-6">
+        <div className="lg:col-span-7 xl:col-span-7 space-y-5 sm:space-y-6 min-w-0 w-full">
           
           {/* STEP 1: PRINT MEDIA SELECTION */}
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-4 transition-colors">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <span className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-4 transition-colors min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
                   1
                 </span>
-                <div>
-                  <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                    Select Print Media (Substrate & GSM)
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                    Select Print Media (Substrate &amp; GSM)
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     Choose from standard paper, heavy cardstock, sticker vinyl, or synthetic sheets.
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/70 px-3 py-1 rounded-full border border-blue-200 dark:border-blue-800">
+              <span className="text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/70 px-3 py-1 rounded-full border border-blue-200 dark:border-blue-800 shrink-0">
                 {selectedMediaName}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 pt-2">
               {activeMediaList.map((item) => {
                 const isSelected = selectedMediaName === item.media;
                 return (
                   <button
                     key={item.media}
                     onClick={() => handleSelectMedia(item.media)}
-                    className={`p-3.5 rounded-2xl text-left border transition-all cursor-pointer relative ${
+                    className={`p-3 sm:p-3.5 rounded-2xl text-left border transition-all cursor-pointer relative min-w-0 ${
                       isSelected
                         ? 'bg-blue-50/90 dark:bg-blue-950/50 border-blue-600 dark:border-blue-500 shadow-sm ring-2 ring-blue-600/25'
                         : 'bg-slate-50/70 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-700'
                     }`}
                   >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className={`font-bold text-xs sm:text-sm ${isSelected ? 'text-blue-900 dark:text-blue-200 font-extrabold' : 'text-slate-800 dark:text-slate-200'}`}>
+                    <div className="flex items-center justify-between gap-1 mb-1">
+                      <span className={`font-bold text-xs sm:text-sm truncate ${isSelected ? 'text-blue-900 dark:text-blue-200 font-extrabold' : 'text-slate-800 dark:text-slate-200'}`}>
                         {item.media}
                       </span>
                       {isSelected && <Check className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />}
@@ -613,22 +613,22 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
           </div>
 
           {/* STEP 2: PAPER SIZE & SIDES */}
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-4 transition-colors">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <span className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-4 transition-colors min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
                   2
                 </span>
-                <div>
-                  <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                    Paper Size & Print Sides
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                    Paper Size &amp; Print Sides
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     Available sheet dimensions for {selectedMediaName}.
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 shrink-0">
                 {isApproved ? `Base ₹${currentSizeDef.baseCost} / sheet` : '🔒 Registered Rates'}
               </span>
             </div>
@@ -699,7 +699,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
           </div>
 
           {/* STEP 3: POST-PRESS ADDONS & FINISHING */}
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-4 transition-colors">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-4 transition-colors min-w-0">
             <div className="flex items-center gap-2.5">
               <span className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
                 3
@@ -789,16 +789,16 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                   ? 'bg-orange-50/80 dark:bg-orange-950/40 border-orange-500 dark:border-orange-600' 
                   : 'bg-slate-50/70 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800'
               }`}>
-                <label className="flex items-center gap-3 cursor-pointer select-none">
+                <label className="flex items-start sm:items-center gap-3 cursor-pointer select-none min-w-0">
                   <input
                     type="checkbox"
                     checked={hasHalfCut}
                     disabled={currentSizeDef.cutting === null}
                     onChange={(e) => setHasHalfCut(e.target.checked)}
-                    className="w-5 h-5 rounded text-orange-600 border-slate-300 focus:ring-orange-500 cursor-pointer disabled:opacity-40"
+                    className="w-5 h-5 rounded text-orange-600 border-slate-300 focus:ring-orange-500 cursor-pointer disabled:opacity-40 shrink-0 mt-0.5 sm:mt-0"
                   />
-                  <div>
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold text-sm text-slate-900 dark:text-white">
                         Half Cut (Sticker Kiss Cut)
                       </span>
@@ -828,15 +828,15 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                     ? 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-500 dark:border-blue-600' 
                     : 'bg-slate-50/70 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800'
                 }`}>
-                  <label className="flex items-center gap-3 cursor-pointer select-none">
+                  <label className="flex items-start sm:items-center gap-3 cursor-pointer select-none min-w-0">
                     <input
                       type="checkbox"
                       checked={hasFullCutCreasing}
                       onChange={(e) => setHasFullCutCreasing(e.target.checked)}
-                      className="w-5 h-5 rounded text-blue-600 border-slate-300 focus:ring-blue-500 cursor-pointer"
+                      className="w-5 h-5 rounded text-blue-600 border-slate-300 focus:ring-blue-500 cursor-pointer shrink-0 mt-0.5 sm:mt-0"
                     />
-                    <div>
-                      <div className="flex items-center gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="font-bold text-sm text-slate-900 dark:text-white">
                           {printingConfig.fullCutCreasingLabel || 'Full Cut & Creasing / Scoring'}
                         </span>
@@ -897,7 +897,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
           </div>
 
           {/* STEP 4: QUANTITY & DYNAMIC PRICING FORMULA */}
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-4 transition-colors">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-4 transition-colors min-w-0">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <span className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
@@ -1060,14 +1060,14 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
           </div>
 
           {/* STEP 5: DESIGN FILE UPLOAD (ZIP, RAR, PDF, CDR, PSD, AI, JPG, PNG) */}
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-4 transition-colors">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <span className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-4 transition-colors min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
                   5
                 </span>
-                <div>
-                  <h3 className="font-bold text-base text-slate-900 dark:text-white">
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
                     Upload Print Design Files
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1075,7 +1075,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">
                 {uploadedFiles.length} {uploadedFiles.length === 1 ? 'file' : 'files'} attached
               </span>
             </div>
@@ -1093,7 +1093,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
             {/* Dropzone button */}
             <div
               onClick={() => fileInputRef.current?.click()}
-              className="border-2 border-dashed border-blue-300 dark:border-blue-900/60 hover:border-blue-600 dark:hover:border-blue-400 bg-blue-50/30 dark:bg-blue-950/20 rounded-2xl p-6 text-center cursor-pointer transition-all hover:scale-[1.005]"
+              className="border-2 border-dashed border-blue-300 dark:border-blue-900/60 hover:border-blue-600 dark:hover:border-blue-400 bg-blue-50/30 dark:bg-blue-950/20 rounded-2xl p-4 sm:p-6 text-center cursor-pointer transition-all hover:scale-[1.005]"
             >
               <UploadCloud className="w-10 h-10 text-blue-600 dark:text-blue-400 mx-auto mb-2" />
               <p className="font-bold text-sm text-slate-800 dark:text-slate-200">
@@ -1186,7 +1186,7 @@ export const PrintingServiceCustomizer: React.FC<PrintingServiceCustomizerProps>
           </div>
 
           {/* ACTION BUTTONS & CHECKOUT STRIP */}
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/90 dark:border-slate-800 shadow-md space-y-4 transition-colors">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/90 dark:border-slate-800 shadow-md space-y-4 transition-colors min-w-0">
             {isApproved ? (
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div>

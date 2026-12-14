@@ -367,7 +367,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0B0F19] flex flex-col text-slate-900 dark:text-slate-100 transition-colors duration-200">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#0B0F19] flex flex-col text-slate-900 dark:text-slate-100 transition-colors duration-200 overflow-x-clip">
       {/* If in Admin view, render AdminLayout */}
       {currentView === 'admin' ? (
         <AdminLayout
@@ -436,7 +436,7 @@ export const App: React.FC = () => {
                 </section>
 
                 {/* Dedicated Custom Printing Configurator Workspace */}
-                <section id="customizer-section" className="w-full max-w-[1880px] 2xl:max-w-[2200px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 py-8">
+                <section id="customizer-section" className="w-full max-w-[1880px] 2xl:max-w-[2200px] mx-auto px-3 sm:px-6 md:px-8 lg:px-10 xl:px-12 py-4 sm:py-8">
                   <PrintingServiceCustomizer
                     product={products.find(p => p.sku === 'PERSONALIZED_PRINT_SERVICE') || products[0]}
                     onAddedToCart={() => {}}

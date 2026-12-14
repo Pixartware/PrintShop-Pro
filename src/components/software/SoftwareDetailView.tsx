@@ -184,7 +184,7 @@ export const SoftwareDetailView: React.FC<SoftwareDetailViewProps> = ({
       {/* Main 2-Column Content */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 xl:gap-10 items-start">
         {/* LEFT COLUMN: Screenshots, Overview, Features, Installation */}
-        <div className="lg:col-span-7 xl:col-span-8 space-y-8">
+        <div className="lg:col-span-7 xl:col-span-8 space-y-8 min-w-0 w-full">
           {/* Interactive Screenshot Gallery */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-lg space-y-4">
             <div className="relative aspect-[16/10] rounded-2xl overflow-hidden bg-slate-950 border border-slate-200/40 dark:border-slate-800 flex items-center justify-center group">
@@ -303,7 +303,7 @@ export const SoftwareDetailView: React.FC<SoftwareDetailViewProps> = ({
         </div>
 
         {/* RIGHT COLUMN: Sticky Download & Specifications Card */}
-        <div className="lg:col-span-5 xl:col-span-4 space-y-5 lg:sticky lg:top-24">
+        <div className="lg:col-span-5 xl:col-span-4 space-y-5 lg:sticky lg:top-24 min-w-0 w-full">
           <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-7 border border-slate-200/90 dark:border-slate-800 shadow-xl space-y-6">
             {/* Brand Header */}
             <div className="flex items-start gap-4">
