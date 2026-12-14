@@ -14,6 +14,10 @@ interface CustomerAuthContextType {
   logoutCustomer: () => void;
   updateProfile: (updates: Partial<CustomerUser>) => Promise<void>;
   updateAddress: (address: Address) => Promise<void>;
+  changeCustomerPassword: (
+    currentPassword: string,
+    newPassword: string
+  ) => Promise<{ success: boolean; message?: string; error?: string }>;
   refreshOrders: () => Promise<void>;
   refreshCustomerStatus: () => Promise<CustomerUser | null>;
   addOrderToHistory: (order: Order) => void;
@@ -180,6 +184,32 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
     } catch {}
   };
 
+  const changeCustomerPassword = async (currentPassword: string, newPassword: string) => {
+    if (!customer) {
+      return { success: false, error: 'Please log in first.' };
+    }
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (customerToken) headers['Authorization'] = `Bearer ${customerToken}`;
+      const res = await fetch('/api/customer/change-password', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          phone: customer.phone,
+          current_password: currentPassword,
+          new_password: newPassword
+        })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        return { success: false, error: json.error || 'Could not update password.' };
+      }
+      return { success: true, message: json.message || 'Password updated successfully!' };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Network error while updating password.' };
+    }
+  };
+
   const addOrderToHistory = (order: Order) => {
     setOrders(prev => {
       const exists = prev.some(o => o.order_number === order.order_number);
@@ -208,6 +238,7 @@ export const CustomerAuthProvider: React.FC<{ children: React.ReactNode }> = ({ 
         logoutCustomer,
         updateProfile,
         updateAddress,
+        changeCustomerPassword,
         refreshOrders,
         refreshCustomerStatus,
         addOrderToHistory

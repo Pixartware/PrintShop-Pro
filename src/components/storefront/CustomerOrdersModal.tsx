@@ -19,7 +19,12 @@ import {
   UserCheck,
   User,
   Mail,
-  Phone
+  Phone,
+  Lock,
+  KeyRound,
+  Eye,
+  EyeOff,
+  AlertCircle
 } from 'lucide-react';
 
 interface CustomerOrdersModalProps {
@@ -35,7 +40,7 @@ export const CustomerOrdersModal: React.FC<CustomerOrdersModalProps> = ({
   onTrackOrder,
   onStartShopping
 }) => {
-  const { customer, orders, loadingOrders, logoutCustomer, updateProfile, updateAddress, refreshOrders } = useCustomerAuth();
+  const { customer, orders, loadingOrders, logoutCustomer, updateProfile, updateAddress, changeCustomerPassword, refreshOrders } = useCustomerAuth();
   const { settings } = useSettings();
 
   const [activeTab, setActiveTab] = useState<'orders' | 'profile'>('orders');
@@ -49,6 +54,15 @@ export const CustomerOrdersModal: React.FC<CustomerOrdersModalProps> = ({
   const [pincode, setPincode] = useState(customer?.saved_address?.pincode || '');
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
+
+  // Change Password state
+  const [currentPwd, setCurrentPwd] = useState('');
+  const [newPwd, setNewPwd] = useState('');
+  const [confirmPwd, setConfirmPwd] = useState('');
+  const [showCurrentPwd, setShowCurrentPwd] = useState(false);
+  const [showNewPwd, setShowNewPwd] = useState(false);
+  const [pwdSaving, setPwdSaving] = useState(false);
+  const [pwdStatus, setPwdStatus] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
     if (customer) {
@@ -93,6 +107,40 @@ export const CustomerOrdersModal: React.FC<CustomerOrdersModalProps> = ({
 
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 2500);
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwdStatus(null);
+
+    if (!currentPwd.trim()) {
+      setPwdStatus({ type: 'err', text: 'હાલનો પાસવર્ડ / PIN દાખલ કરો (Enter current password).' });
+      return;
+    }
+    if (newPwd.trim().length < 4) {
+      setPwdStatus({ type: 'err', text: 'નવો પાસવર્ડ ઓછામાં ઓછા 4 અક્ષરનો હોવો જોઈએ (Min 4 characters).' });
+      return;
+    }
+    if (newPwd.trim() !== confirmPwd.trim()) {
+      setPwdStatus({ type: 'err', text: 'નવો પાસવર્ડ અને કન્ફર્મ પાસવર્ડ સરખા નથી (Passwords do not match).' });
+      return;
+    }
+
+    setPwdSaving(true);
+    const res = await changeCustomerPassword(currentPwd.trim(), newPwd.trim());
+    setPwdSaving(false);
+
+    if (res.success) {
+      setCurrentPwd('');
+      setNewPwd('');
+      setConfirmPwd('');
+      setPwdStatus({
+        type: 'ok',
+        text: res.message || 'તમારો પાસવર્ડ સફળતાપૂર્વક બદલાઈ ગયો છે!'
+      });
+    } else {
+      setPwdStatus({ type: 'err', text: res.error || 'પાસવર્ડ બદલી શકાયો નથી.' });
+    }
   };
 
   const openWhatsAppSupport = (orderNumber: string) => {
@@ -302,7 +350,8 @@ export const CustomerOrdersModal: React.FC<CustomerOrdersModalProps> = ({
               </div>
             )
           ) : (
-            <form onSubmit={handleSaveProfile} className="space-y-4 max-w-lg mx-auto">
+            <div className="space-y-6 max-w-lg mx-auto">
+            <form onSubmit={handleSaveProfile} className="space-y-4">
               <div className="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/60 dark:border-blue-900/40 text-xs text-blue-900 dark:text-blue-200 flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-orange-500 shrink-0" />
                 <span>
@@ -437,6 +486,133 @@ export const CustomerOrdersModal: React.FC<CustomerOrdersModalProps> = ({
                 Save Profile & Address
               </button>
             </form>
+
+            {/* Change Login Password Section */}
+            <form
+              onSubmit={handleChangePassword}
+              className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 space-y-3.5"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <KeyRound className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
+                    Change Login Password / PIN (પાસવર્ડ બદલો)
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    તમારા એકાઉન્ટનો લોગિન પાસવર્ડ સુરક્ષિત રીતે અહીંથી અપડેટ કરો.
+                  </p>
+                </div>
+              </div>
+
+              {pwdStatus && (
+                <div
+                  className={`p-3 rounded-xl border text-xs font-bold flex items-center gap-2 ${
+                    pwdStatus.type === 'ok'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+                      : 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+                  }`}
+                >
+                  {pwdStatus.type === 'ok' ? (
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>{pwdStatus.text}</span>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Current Password / PIN (હાલનો પાસવર્ડ) <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                  <input
+                    type={showCurrentPwd ? 'text' : 'password'}
+                    value={currentPwd}
+                    onChange={(e) => {
+                      setCurrentPwd(e.target.value);
+                      if (pwdStatus) setPwdStatus(null);
+                    }}
+                    placeholder="Enter current password"
+                    required
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl py-2 pl-9 pr-9 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPwd((v) => !v)}
+                    className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-0.5 cursor-pointer"
+                    title={showCurrentPwd ? 'Hide password' : 'Show password'}
+                  >
+                    {showCurrentPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    New Password / PIN (નવો પાસવર્ડ) <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                    <input
+                      type={showNewPwd ? 'text' : 'password'}
+                      value={newPwd}
+                      onChange={(e) => {
+                        setNewPwd(e.target.value);
+                        if (pwdStatus) setPwdStatus(null);
+                      }}
+                      placeholder="Min 4 characters"
+                      minLength={4}
+                      required
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl py-2 pl-9 pr-9 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPwd((v) => !v)}
+                      className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-0.5 cursor-pointer"
+                      title={showNewPwd ? 'Hide password' : 'Show password'}
+                    >
+                      {showNewPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Confirm New Password (કન્ફર્મ પાસવર્ડ) <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                    <input
+                      type={showNewPwd ? 'text' : 'password'}
+                      value={confirmPwd}
+                      onChange={(e) => {
+                        setConfirmPwd(e.target.value);
+                        if (pwdStatus) setPwdStatus(null);
+                      }}
+                      placeholder="Re-enter new password"
+                      minLength={4}
+                      required
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl py-2 pl-9 pr-3 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-600"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={pwdSaving}
+                className="w-full bg-slate-900 dark:bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-700 disabled:opacity-50 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                <span>{pwdSaving ? 'Updating Password...' : 'Update Password (પાસવર્ડ બદલો)'}</span>
+              </button>
+            </form>
+            </div>
           )}
         </div>
       </div>

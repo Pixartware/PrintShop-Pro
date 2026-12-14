@@ -882,6 +882,62 @@ app.put('/api/customer/profile', (req, res) => {
   }
 });
 
+app.post('/api/customer/change-password', (req, res) => {
+  try {
+    const tok = extractBearerToken(req);
+    const payload = verifyToken(tok);
+    const { phone, current_password, new_password } = req.body || {};
+    const targetPhone = payload?.phone || phone;
+
+    if (!targetPhone) {
+      return res.status(400).json({ success: false, error: 'Customer session or mobile number required.' });
+    }
+    if (!current_password || !new_password) {
+      return res.status(400).json({
+        success: false,
+        error: 'જૂનો અને નવો બંને પાસવર્ડ દાખલ કરો (Current and new password are required).'
+      });
+    }
+    if (String(new_password).trim().length < 4) {
+      return res.status(400).json({
+        success: false,
+        error: 'નવો પાસવર્ડ ઓછામાં ઓછા 4 અક્ષરનો હોવો જોઈએ (New password must be at least 4 characters).'
+      });
+    }
+
+    const result = db.changeCustomerPassword({
+      phone: targetPhone,
+      current_password,
+      new_password
+    });
+
+    if (!result.found) {
+      return res.status(404).json({ success: false, error: 'Account not found.' });
+    }
+    if (!result.validCurrent) {
+      return res.status(401).json({
+        success: false,
+        error: 'હાલનો પાસવર્ડ ખોટો છે (Current password is incorrect).'
+      });
+    }
+
+    db.logAudit({
+      user: result.customer?.name || targetPhone,
+      action: 'Customer Changed Password',
+      entity_type: 'Customer',
+      entity_id: result.customer?.phone || targetPhone
+    });
+
+    res.json({
+      success: true,
+      message: 'તમારો પાસવર્ડ સફળતાપૂર્વક બદલાઈ ગયો છે (Password updated successfully)!',
+      customer: result.customer
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // ==========================================
 // 4. UPI PAYMENT & VERIFICATION
 // ==========================================

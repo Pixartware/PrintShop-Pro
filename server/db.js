@@ -948,6 +948,30 @@ class Database {
     return { found: true, validPin: true, customer: this.sanitizeCustomer(cust) };
   }
 
+  changeCustomerPassword({ phone, current_password, new_password }) {
+    const cust = this.getCustomerByPhone(phone);
+    if (!cust) return { found: false };
+    const currentStr = String(current_password || '').trim();
+    const newStr = String(new_password || '').trim();
+
+    if (cust.pin_hash && cust.pin_salt) {
+      const ok = verifySecret(currentStr, cust.pin_hash, cust.pin_salt);
+      if (!ok) return { found: true, validCurrent: false };
+    } else {
+      const fallbackPin = String(cust.phone || '').slice(-4);
+      if (!currentStr || currentStr !== fallbackPin) {
+        return { found: true, validCurrent: false };
+      }
+    }
+
+    const { hash, salt } = hashSecret(newStr);
+    cust.pin_hash = hash;
+    cust.pin_salt = salt;
+    cust.updated_at = new Date().toISOString();
+    this.save();
+    return { found: true, validCurrent: true, customer: this.sanitizeCustomer(cust) };
+  }
+
   updateCustomerStatus(idOrPhone, { status, approval_note, reviewed_by }) {
     if (!this.data.customers) return null;
     const cleanDigits = String(idOrPhone).replace(/[^0-9]/g, '').slice(-10);
