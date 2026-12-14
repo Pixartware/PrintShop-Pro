@@ -1,6 +1,103 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const net = require('net');
+const tls = require('tls');
+
+function sendRedisUrlCommand(redisUrlStr, cmdArgs) {
+  return new Promise((resolve, reject) => {
+    let parsed;
+    try {
+      parsed = new URL(redisUrlStr);
+    } catch (e) {
+      return reject(e);
+    }
+
+    const isTls = parsed.protocol === 'rediss:';
+    const host = parsed.hostname;
+    const port = Number(parsed.port) || 6379;
+    const password = parsed.password ? decodeURIComponent(parsed.password) : '';
+    const username = parsed.username ? decodeURIComponent(parsed.username) : '';
+
+    const encodeCmd = (args) => {
+      const parts = [`*${args.length}\r\n`];
+      for (const a of args) {
+        const buf = Buffer.from(String(a), 'utf8');
+        parts.push(`$${buf.length}\r\n`);
+        parts.push(buf);
+        parts.push('\r\n');
+      }
+      return Buffer.concat(parts.map(p => (Buffer.isBuffer(p) ? p : Buffer.from(p, 'utf8'))));
+    };
+
+    const socket = isTls
+      ? tls.connect({ host, port, servername: host })
+      : net.connect({ host, port });
+
+    socket.setTimeout(5000);
+    let buffer = Buffer.alloc(0);
+    const replies = [];
+    const commands = [];
+    if (password) {
+      commands.push(username && username !== 'default' ? ['AUTH', username, password] : ['AUTH', password]);
+    }
+    commands.push(cmdArgs);
+
+    const parseReplies = () => {
+      while (buffer.length > 0) {
+        const prefix = String.fromCharCode(buffer[0]);
+        const lineEnd = buffer.indexOf('\r\n');
+        if (lineEnd === -1) break;
+
+        if (prefix === '+' || prefix === '-' || prefix === ':') {
+          const line = buffer.slice(1, lineEnd).toString('utf8');
+          buffer = buffer.slice(lineEnd + 2);
+          replies.push(prefix === '-' ? new Error(line) : line);
+        } else if (prefix === '$') {
+          const len = parseInt(buffer.slice(1, lineEnd).toString('utf8'), 10);
+          if (len === -1) {
+            buffer = buffer.slice(lineEnd + 2);
+            replies.push(null);
+          } else {
+            const totalNeeded = lineEnd + 2 + len + 2;
+            if (buffer.length < totalNeeded) break;
+            const val = buffer.slice(lineEnd + 2, lineEnd + 2 + len).toString('utf8');
+            buffer = buffer.slice(totalNeeded);
+            replies.push(val);
+          }
+        } else {
+          buffer = buffer.slice(lineEnd + 2);
+          replies.push(null);
+        }
+      }
+    };
+
+    const finish = (err, resVal) => {
+      try { socket.destroy(); } catch {}
+      if (err) reject(err);
+      else resolve(resVal);
+    };
+
+    socket.on('connect', () => {
+      for (const c of commands) {
+        socket.write(encodeCmd(c));
+      }
+    });
+
+    socket.on('data', (chunk) => {
+      buffer = Buffer.concat([buffer, chunk]);
+      parseReplies();
+      if (replies.length >= commands.length) {
+        const last = replies[replies.length - 1];
+        if (last instanceof Error) return finish(last);
+        finish(null, last);
+      }
+    });
+
+    socket.on('timeout', () => finish(new Error('Redis TCP connection timed out')));
+    socket.on('error', (err) => finish(err));
+  });
+}
 
 const BUNDLED_DB_FILE = path.join(__dirname, 'data', 'printshop.json');
 const DB_FILE = process.env.VERCEL
@@ -882,22 +979,58 @@ class Database {
   }
 
   getRemoteConfig() {
-    const kvUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-    const kvToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+    const env = process.env;
+    // 1. Standard or custom-prefixed Vercel KV / Upstash REST API
+    let kvUrl = env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL;
+    let kvToken = env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN;
+    let kvType = env.KV_REST_API_URL ? 'vercel-kv' : 'upstash-redis';
+
+    if (!kvUrl || !kvToken) {
+      for (const key of Object.keys(env)) {
+        if ((key.endsWith('_REST_API_URL') || key.endsWith('_UPSTASH_REDIS_REST_URL')) && env[key]) {
+          const tokenKey = key.replace(/_URL$/, '_TOKEN');
+          if (env[tokenKey]) {
+            kvUrl = env[key];
+            kvToken = env[tokenKey];
+            kvType = key.includes('UPSTASH') ? 'upstash-redis' : 'vercel-kv';
+            break;
+          }
+        }
+      }
+    }
+
     if (kvUrl && kvToken) {
       return {
-        type: process.env.KV_REST_API_URL ? 'vercel-kv' : 'upstash-redis',
+        type: kvType,
         url: kvUrl.replace(/\/+$/, ''),
         token: kvToken
       };
     }
 
-    const fbUrl = process.env.FIREBASE_RTDB_URL;
+    // 2. Native Redis TCP/TLS URL (REDIS_URL or *_REDIS_URL / *_KV_URL)
+    let redisUrl = env.REDIS_URL || env.KV_URL || env.UPSTASH_REDIS_URL;
+    if (!redisUrl) {
+      for (const key of Object.keys(env)) {
+        if ((key.endsWith('_REDIS_URL') || key.endsWith('_KV_URL')) && env[key] && /^rediss?:\/\//i.test(env[key])) {
+          redisUrl = env[key];
+          break;
+        }
+      }
+    }
+    if (redisUrl && /^rediss?:\/\//i.test(redisUrl)) {
+      return {
+        type: 'redis-url',
+        url: redisUrl
+      };
+    }
+
+    // 3. Firebase Realtime Database
+    const fbUrl = env.FIREBASE_RTDB_URL;
     if (fbUrl) {
       return {
         type: 'firebase-rtdb',
         url: fbUrl.replace(/\/+$/, ''),
-        secret: process.env.FIREBASE_RTDB_SECRET || ''
+        secret: env.FIREBASE_RTDB_SECRET || ''
       };
     }
 
@@ -908,26 +1041,36 @@ class Database {
     return Boolean(this.getRemoteConfig());
   }
 
+  getDetectedDbEnvKeys() {
+    return Object.keys(process.env).filter(k =>
+      /REDIS|KV_|BLOB_|POSTGRES|DATABASE|FIREBASE|SUPABASE|UPSTASH/i.test(k)
+    );
+  }
+
   getPersistenceStatus() {
     const remote = this.getRemoteConfig();
+    const detectedEnvKeys = this.getDetectedDbEnvKeys();
     if (remote) {
       return {
         persistent: true,
         backend: remote.type,
-        isVercel: Boolean(process.env.VERCEL)
+        isVercel: Boolean(process.env.VERCEL),
+        detectedEnvKeys
       };
     }
     if (process.env.VERCEL) {
       return {
         persistent: false,
         backend: 'ephemeral-tmp',
-        isVercel: true
+        isVercel: true,
+        detectedEnvKeys
       };
     }
     return {
       persistent: true,
       backend: 'local-disk',
-      isVercel: false
+      isVercel: false,
+      detectedEnvKeys
     };
   }
 
@@ -957,6 +1100,11 @@ class Database {
             if (json && json.result) {
               parsed = typeof json.result === 'string' ? JSON.parse(json.result) : json.result;
             }
+          }
+        } else if (remote.type === 'redis-url') {
+          const raw = await sendRedisUrlCommand(remote.url, ['GET', 'printshop_pro_state_v1']);
+          if (raw) {
+            parsed = JSON.parse(raw);
           }
         } else if (remote.type === 'firebase-rtdb') {
           const authQuery = remote.secret ? `?auth=${encodeURIComponent(remote.secret)}` : '';
@@ -1016,6 +1164,8 @@ class Database {
           console.warn('[DB] Remote Redis flush returned status:', res.status);
           return false;
         }
+      } else if (remote.type === 'redis-url') {
+        await sendRedisUrlCommand(remote.url, ['SET', 'printshop_pro_state_v1', payloadStr]);
       } else if (remote.type === 'firebase-rtdb') {
         const authQuery = remote.secret ? `?auth=${encodeURIComponent(remote.secret)}` : '';
         const res = await fetch(`${remote.url}/printshop_pro_state_v1.json${authQuery}`, {
