@@ -690,7 +690,11 @@ class Database {
       changed = true;
     }
 
-    if (!this.data.settings.printing_config || !Array.isArray(this.data.settings.printing_config.mediaList)) {
+    if (
+      !this.data.settings.printing_config ||
+      !Array.isArray(this.data.settings.printing_config.mediaList) ||
+      !this.data.settings.printing_config.updatedAt
+    ) {
       this.data.settings.printing_config = JSON.parse(JSON.stringify(DEFAULT_PRINTING_CONFIG));
       changed = true;
     }
@@ -703,6 +707,7 @@ class Database {
     if (changed && !process.env.VERCEL) {
       this.save();
     }
+    return changed;
   }
 
   getAuthSecret() {
@@ -1152,8 +1157,11 @@ class Database {
               ...(parsed.settings || {})
             }
           };
-          this.ensureSecuritySettings();
+          const upgraded = this.ensureSecuritySettings();
           this.save();
+          if (upgraded) {
+            await this.flushRemote();
+          }
         }
         this._lastRemoteSyncAt = Date.now();
         return true;
