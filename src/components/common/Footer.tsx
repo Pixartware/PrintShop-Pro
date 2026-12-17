@@ -82,11 +82,6 @@ export const Footer: React.FC<{
             </h4>
             <ul className="space-y-2.5 text-xs text-slate-400">
               <li>
-                <button onClick={() => onNavigate('software')} className="hover:text-blue-400 transition-colors font-semibold text-blue-400 cursor-pointer">
-                  Software &amp; Automation Tools (Mac / Win)
-                </button>
-              </li>
-              <li>
                 <button onClick={() => onNavigate('track')} className="hover:text-orange-400 transition-colors flex items-center gap-1.5 font-medium text-orange-400 cursor-pointer">
                   <span>Track Existing Order Status</span>
                   <ExternalLink className="w-3 h-3" />

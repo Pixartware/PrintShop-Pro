@@ -146,7 +146,6 @@ const INITIAL_SETTINGS = {
     removed_products: 2,
     images_count: 1436
   },
-  software_controls: {},
   printing_config: null
 };
 
@@ -699,8 +698,8 @@ class Database {
       changed = true;
     }
 
-    if (!this.data.settings.software_controls || typeof this.data.settings.software_controls !== 'object') {
-      this.data.settings.software_controls = {};
+    if (this.data.settings.software_controls !== undefined) {
+      delete this.data.settings.software_controls;
       changed = true;
     }
 
@@ -749,8 +748,7 @@ class Database {
       shipping_fee: s.shipping_fee,
       free_shipping_threshold: s.free_shipping_threshold,
       order_prefix: s.order_prefix,
-      printing_config: this.getPrintingConfig(),
-      software_controls: this.getSoftwareControls()
+      printing_config: this.getPrintingConfig()
     };
   }
 
@@ -822,33 +820,6 @@ class Database {
     this.data.settings.printing_config = updated;
     this.save();
     return updated;
-  }
-
-  getSoftwareControls() {
-    this.ensureSecuritySettings();
-    return this.data.settings.software_controls || {};
-  }
-
-  updateSoftwareControl(id, updates) {
-    this.ensureSecuritySettings();
-    const cleanId = String(id || '').trim();
-    if (!cleanId) return this.getSoftwareControls();
-    const map = { ...(this.data.settings.software_controls || {}) };
-    const prev = map[cleanId] || {};
-    const next = {
-      hidden: updates.hidden !== undefined ? Boolean(updates.hidden) : Boolean(prev.hidden),
-      downloadBlocked: updates.downloadBlocked !== undefined ? Boolean(updates.downloadBlocked) : Boolean(prev.downloadBlocked),
-      blockReason: updates.blockReason !== undefined ? String(updates.blockReason).trim() : (prev.blockReason || ''),
-      updatedAt: new Date().toISOString()
-    };
-    if (!next.hidden && !next.downloadBlocked && !next.blockReason) {
-      delete map[cleanId];
-    } else {
-      map[cleanId] = next;
-    }
-    this.data.settings.software_controls = map;
-    this.save();
-    return map;
   }
 
   getAdminSettingsSafe() {

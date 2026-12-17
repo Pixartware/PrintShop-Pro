@@ -9,10 +9,6 @@ import { CategorySidebar } from './components/storefront/CategorySidebar';
 import { ProductCard } from './components/storefront/ProductCard';
 import { ProductCustomizer } from './components/storefront/ProductCustomizer';
 import { PrintingServiceCustomizer } from './components/storefront/PrintingServiceCustomizer';
-import { SoftwareHubView } from './components/software/SoftwareHubView';
-import { SoftwareDetailView } from './components/software/SoftwareDetailView';
-import { SOFTWARE_CATALOG } from './data/softwareCatalog';
-import { SoftwareItem } from './types/software';
 import { HowItWorks } from './components/storefront/HowItWorks';
 import { CheckoutModal } from './components/storefront/CheckoutModal';
 import { UpiPaymentModal } from './components/storefront/UpiPaymentModal';
@@ -37,7 +33,6 @@ import { CatalogSyncPanel } from './components/admin/CatalogSyncPanel';
 import { ReportsAnalytics } from './components/admin/ReportsAnalytics';
 import { AdminSettings } from './components/admin/AdminSettings';
 import { UserApprovalsPanel } from './components/admin/UserApprovalsPanel';
-import { SoftwareAdminPanel } from './components/admin/SoftwareAdminPanel';
 
 import { useCart } from './context/CartContext';
 import { ArrowLeft, Filter, Heart, MessageCircle, Share2 } from 'lucide-react';
@@ -61,10 +56,9 @@ const ORDERED_CATEGORIES = [
 ];
 
 export const App: React.FC = () => {
-  const [currentView, setCurrentView] = useState<'home' | 'product-detail' | 'software' | 'software-detail' | 'track' | 'admin'>('home');
+  const [currentView, setCurrentView] = useState<'home' | 'product-detail' | 'track' | 'admin'>('home');
   const [adminTab, setAdminTab] = useState<string>('dashboard');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [selectedSoftware, setSelectedSoftware] = useState<SoftwareItem | null>(null);
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [priceFilter, setPriceFilter] = useState<number>(3000);
@@ -135,23 +129,9 @@ export const App: React.FC = () => {
     loadData();
 
     // Separate private Admin panel route ONLY (not linked anywhere on storefront)
-    const params = new URLSearchParams(window.location.search);
     const pathname = window.location.pathname || '/';
     if (pathname === SECRET_ADMIN_PATH || pathname.startsWith(`${SECRET_ADMIN_PATH}/`)) {
       setCurrentView('admin');
-    } else if (pathname.startsWith('/software/')) {
-      const swSlug = decodeURIComponent(pathname.replace(/^\/software\//, '').split('/')[0]).toLowerCase();
-      const matchedSw = SOFTWARE_CATALOG.find(
-        s => s.slug.toLowerCase() === swSlug || s.id.toLowerCase() === swSlug
-      );
-      if (matchedSw) {
-        setSelectedSoftware(matchedSw);
-        setCurrentView('software-detail');
-      } else {
-        setCurrentView('software');
-      }
-    } else if (pathname === '/software' || params.get('view') === 'software') {
-      setCurrentView('software');
     } else if (pathname === '/track') {
       setCurrentView('track');
     }
@@ -194,22 +174,6 @@ export const App: React.FC = () => {
         setCurrentView('admin');
         return;
       }
-      if (pathname.startsWith('/software/')) {
-        const swSlug = decodeURIComponent(pathname.replace(/^\/software\//, '').split('/')[0]).toLowerCase();
-        const matchedSw = SOFTWARE_CATALOG.find(
-          s => s.slug.toLowerCase() === swSlug || s.id.toLowerCase() === swSlug
-        );
-        if (matchedSw) {
-          setSelectedSoftware(matchedSw);
-          setCurrentView('software-detail');
-          return;
-        }
-      }
-      if (pathname === '/software') {
-        setSelectedSoftware(null);
-        setCurrentView('software');
-        return;
-      }
       if (pathname === '/track') {
         setCurrentView('track');
         return;
@@ -241,7 +205,6 @@ export const App: React.FC = () => {
       if (!prodParam) {
         setCurrentView('home');
         setSelectedProduct(null);
-        setSelectedSoftware(null);
       }
     };
     window.addEventListener('popstate', handlePopState);
@@ -264,20 +227,6 @@ export const App: React.FC = () => {
       setSelectedCategorySlug(param || 'all');
       handleBackToCollections();
       window.scrollTo({ top: 400, behavior: 'smooth' });
-    } else if (view === 'software') {
-      if (param) {
-        const matched = SOFTWARE_CATALOG.find(s => s.slug === param || s.id === param);
-        if (matched) {
-          handleSelectSoftware(matched);
-          return;
-        }
-      }
-      setSelectedSoftware(null);
-      setCurrentView('software');
-      try {
-        window.history.pushState({}, '', '/software');
-      } catch (e) {}
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (view === 'track') {
       if (param) setTrackingOrderNumber(param);
       setCurrentView('track');
@@ -288,15 +237,6 @@ export const App: React.FC = () => {
     } else if (view === 'home') {
       handleBackToCollections();
     }
-  };
-
-  const handleSelectSoftware = (item: SoftwareItem) => {
-    setSelectedSoftware(item);
-    setCurrentView('software-detail');
-    try {
-      window.history.pushState({ softwareSlug: item.slug }, '', `/software/${encodeURIComponent(item.slug)}`);
-    } catch (e) {}
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSelectProduct = (product: Product) => {
@@ -389,7 +329,6 @@ export const App: React.FC = () => {
           {adminTab === 'dispatch' && <DispatchPanel />}
           {adminTab === 'design' && <DesignApprovalPanel />}
           {adminTab === 'products' && <ProductAdmin />}
-          {adminTab === 'software' && <SoftwareAdminPanel />}
           {adminTab === 'categories' && <CategoryAdmin />}
           {adminTab === 'sync' && <CatalogSyncPanel />}
           {adminTab === 'reports' && <ReportsAnalytics />}
@@ -485,24 +424,6 @@ export const App: React.FC = () => {
                   onRequireAuth={() => setIsCustomerAuthOpen(true)}
                 />
               </div>
-            )}
-
-            {/* Software & Tools Hub View */}
-            {currentView === 'software' && (
-              <SoftwareHubView
-                onSelectSoftware={handleSelectSoftware}
-                onRequireAuth={() => setIsCustomerAuthOpen(true)}
-              />
-            )}
-
-            {/* Individual Software Detail View */}
-            {currentView === 'software-detail' && selectedSoftware && (
-              <SoftwareDetailView
-                item={selectedSoftware}
-                onBack={() => handleNavigate('software')}
-                onSelectSoftware={handleSelectSoftware}
-                onRequireAuth={() => setIsCustomerAuthOpen(true)}
-              />
             )}
 
             {/* Order Tracking View */}

@@ -109,7 +109,7 @@ export const UserApprovalsPanel: React.FC = () => {
             User Registrations &amp; Approvals
           </h2>
           <p className="text-xs text-slate-500 mt-1">
-            Review registration requests before users can view printing prices, place orders, or download software.
+            Review registration requests before users can view live printing prices and place print orders.
           </p>
         </div>
 
@@ -295,7 +295,7 @@ export const UserApprovalsPanel: React.FC = () => {
                     <a
                       href={`https://wa.me/91${cleanWa}?text=${encodeURIComponent(
                         st === 'approved'
-                          ? `Hello ${user.name}, your Akshar PrintShop Pro account has been APPROVED! You can now log in to view live printing prices, place orders, and download software tools: https://printshop-pro.vercel.app/`
+                          ? `Hello ${user.name}, your Akshar PrintShop Pro account has been APPROVED! You can now log in to view live printing prices and place print orders: https://printshop-pro.vercel.app/`
                           : `Hello ${user.name}, thank you for registering at Akshar PrintShop Pro.`
                       )}`}
                       target="_blank"

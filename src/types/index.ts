@@ -332,12 +332,3 @@ export interface PrintingConfig {
   updatedAt?: string;
 }
 
-export interface SoftwareControlEntry {
-  hidden?: boolean;
-  downloadBlocked?: boolean;
-  blockReason?: string;
-  updatedAt?: string;
-}
-
-export type SoftwareControlsMap = Record<string, SoftwareControlEntry>;
-

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { PrintingConfig, SoftwareControlsMap } from '../types';
+import { PrintingConfig } from '../types';
 
 export interface AppSettings {
   brand_title: string;
@@ -15,7 +15,6 @@ export interface AppSettings {
   script_url?: string;
   google_script_url?: string;
   printing_config?: PrintingConfig;
-  software_controls?: SoftwareControlsMap;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {

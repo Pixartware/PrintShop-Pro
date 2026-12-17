@@ -54,7 +54,7 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
   const [businessName, setBusinessName] = useState('');
   const [city, setCity] = useState('');
   const [stateName, setStateName] = useState('Gujarat');
-  const [purpose, setPurpose] = useState<'Printing' | 'Software' | 'Both'>('Both');
+  const [purpose, setPurpose] = useState<'Printing' | 'Commercial Bulk' | 'Both'>('Printing');
   const [pin, setPin] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -220,7 +220,7 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
                   તમારું એકાઉન્ટ એડમિન અપ્રૂવલ માટે રિવ્યૂમાં છે
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  પ્રિન્ટિંગ ભાવ જોવા, પ્રિન્ટ ઓર્ડર કરવા અને સોફ્ટવેર ડાઉનલોડ કરવા માટે એડમિન દ્વારા અપ્રૂવલ જરૂરી છે. એડમિન તમારું ફોર્મ ચકાસીને અપ્રૂવલ આપશે.
+                  પ્રિન્ટિંગ ભાવ જોવા અને પ્રિન્ટ ઓર્ડર કરવા માટે એડમિન દ્વારા અપ્રૂવલ જરૂરી છે. એડમિન તમારું ફોર્મ ચકાસીને અપ્રૂવલ આપશે.
                 </p>
               </div>
             ) : (
@@ -290,7 +290,7 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
                 {mode === 'login' ? 'Member Login' : 'New Member Registration'}
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                Admin-verified access for Print Pricing, Orders &amp; Software
+                Admin-verified access for Print Pricing &amp; Orders
               </p>
             </div>
           </div>
@@ -531,9 +531,9 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
                     onChange={(e) => setPurpose(e.target.value as any)}
                     className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl py-2.5 px-3 text-xs font-semibold text-slate-900 dark:text-white"
                   >
-                    <option value="Both">Printing &amp; Software</option>
-                    <option value="Printing">Print Orders Only</option>
-                    <option value="Software">Software &amp; Tools</option>
+                    <option value="Printing">Custom Sheet Printing</option>
+                    <option value="Commercial Bulk">Commercial Bulk Printing</option>
+                    <option value="Both">Stickers, Labels &amp; Stationery</option>
                   </select>
                 </div>
               </div>

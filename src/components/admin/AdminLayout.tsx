@@ -19,7 +19,6 @@ import {
   LogOut,
   Lock,
   KeyRound,
-  Cpu,
   AlertTriangle,
   Database
 } from 'lucide-react';
@@ -186,7 +185,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     { id: 'dispatch', label: 'Dispatch', icon: <Truck className="w-4 h-4" /> },
     { id: 'design', label: 'Design Proofs', icon: <Palette className="w-4 h-4" /> },
     { id: 'products', label: 'Products', icon: <Package className="w-4 h-4" /> },
-    { id: 'software', label: 'Software Control', icon: <Cpu className="w-4 h-4" /> },
     { id: 'categories', label: 'Categories', icon: <Layers className="w-4 h-4" /> },
     { id: 'sync', label: 'Catalog Sync', icon: <RefreshCw className="w-4 h-4" /> },
     { id: 'reports', label: 'Reports & Profit', icon: <BarChart3 className="w-4 h-4" /> },
@@ -335,7 +333,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                   મહત્ત્વની નોંધ: Vercel પર હજી કાયમી ડેટાબેઝ (Upstash Redis / Vercel KV) કનેક્ટ નથી
                 </p>
                 <p className="leading-relaxed text-amber-900">
-                  અત્યારે ફેરફારો Vercel ના હંગામી <code className="bg-amber-100 px-1 rounded">/tmp</code> સ્ટોરેજમાં સેવ થાય છે, જેથી થોડી વાર પછી સર્વર રિસ્ટાર્ટ થતાં Software Block, Print Prices કે User Approvals રીસેટ થઈ જાય છે. કાયમી સેવ માટે Vercel Dashboard → <strong>Storage</strong> → <strong>Create Upstash Redis (Free)</strong> કનેક્ટ કરીને Redeploy કરો — ત્યાર પછી બધા ફેરફાર 100% કાયમી રહેશે.
+                  અત્યારે ફેરફારો Vercel ના હંગામી <code className="bg-amber-100 px-1 rounded">/tmp</code> સ્ટોરેજમાં સેવ થાય છે, જેથી થોડી વાર પછી સર્વર રિસ્ટાર્ટ થતાં Print Prices કે User Approvals રીસેટ થઈ જાય છે. કાયમી સેવ માટે Vercel Dashboard → <strong>Storage</strong> → <strong>Create Upstash Redis (Free)</strong> કનેક્ટ કરીને Redeploy કરો — ત્યાર પછી બધા ફેરફાર 100% કાયમી રહેશે.
                 </p>
               </div>
             </div>
