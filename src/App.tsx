@@ -69,6 +69,7 @@ export const App: React.FC = () => {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [activeCreatedOrder, setActiveCreatedOrder] = useState<Order | null>(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentFailureMsg, setPaymentFailureMsg] = useState<string | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [isCustomerAuthOpen, setIsCustomerAuthOpen] = useState(false);
   const [isCustomerOrdersOpen, setIsCustomerOrdersOpen] = useState(false);
@@ -130,10 +131,38 @@ export const App: React.FC = () => {
 
     // Separate private Admin panel route ONLY (not linked anywhere on storefront)
     const pathname = window.location.pathname || '/';
+    const params = new URLSearchParams(window.location.search);
+    const payuStatus = params.get('payu_status');
+    const payuOrderNum = params.get('order');
+    const payuErrMsg = params.get('msg');
+
     if (pathname === SECRET_ADMIN_PATH || pathname.startsWith(`${SECRET_ADMIN_PATH}/`)) {
       setCurrentView('admin');
     } else if (pathname === '/track') {
       setCurrentView('track');
+    } else if (payuStatus && payuOrderNum) {
+      // Clean URL query params after capturing PayU return status
+      try {
+        window.history.replaceState({}, '', '/');
+      } catch (e) {}
+
+      fetch(`/api/orders/${encodeURIComponent(payuOrderNum)}?t=${Date.now()}`, { cache: 'no-store' })
+        .then(r => (r.ok ? r.json() : null))
+        .then(res => {
+          if (res?.success && res.data) {
+            setActiveCreatedOrder(res.data);
+            if (payuStatus === 'success' && res.data.payment_status === 'Verified') {
+              setPaymentFailureMsg(null);
+              setShowPaymentModal(false);
+              setShowSuccessModal(true);
+            } else {
+              setPaymentFailureMsg(payuErrMsg || 'PayU payment could not be completed. Please retry or pay via UPI QR.');
+              setShowSuccessModal(false);
+              setShowPaymentModal(true);
+            }
+          }
+        })
+        .catch(() => {});
     }
   }, []);
 
@@ -252,6 +281,7 @@ export const App: React.FC = () => {
 
   const handleOrderCreated = (order: Order) => {
     setIsCheckoutOpen(false);
+    setPaymentFailureMsg(null);
     setActiveCreatedOrder(order);
     setShowPaymentModal(true);
   };
@@ -455,15 +485,19 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* Dynamic UPI Payment Modal */}
+      {/* Dynamic UPI / PayU Payment Modal */}
       {showPaymentModal && activeCreatedOrder && (
         <UpiPaymentModal
           orderNumber={activeCreatedOrder.order_number}
           amount={activeCreatedOrder.grand_total}
           customerName={activeCreatedOrder.customer_name}
           customerPhone={activeCreatedOrder.customer_phone}
+          initialFailureMessage={paymentFailureMsg}
           onPaymentSubmitted={handlePaymentSubmitted}
-          onClose={() => setShowPaymentModal(false)}
+          onClose={() => {
+            setShowPaymentModal(false);
+            setPaymentFailureMsg(null);
+          }}
         />
       )}
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { adminFetch } from '../../context/AuthContext';
+import { useSettings } from '../../context/SettingsContext';
 import QRCode from 'qrcode';
 import {
   Settings,
@@ -106,6 +107,7 @@ function doPost(e) {
 
 
 export const AdminSettings: React.FC = () => {
+  const { updateSettingsCache } = useSettings();
   const [settings, setSettings] = useState<any>({
     business_name: 'Akshar PrintShop Pro',
     brand_title: 'Akshar PrintShop Pro',
@@ -118,8 +120,13 @@ export const AdminSettings: React.FC = () => {
     shipping_fee: 80,
     free_shipping_threshold: 1500,
     order_prefix: 'CRQ',
-    catalog_source_path: '/Volumes/STUDIO/AKSHAR/AKSHAR 1TB/AKSHAR SALES/|| Akshar PrintShop Pro Products'
+    catalog_source_path: '/Volumes/STUDIO/AKSHAR/AKSHAR 1TB/AKSHAR SALES/|| Akshar PrintShop Pro Products',
+    payu_enabled: false,
+    payu_mode: 'live',
+    payu_merchant_key: ''
   });
+  const [payuSaltInput, setPayuSaltInput] = useState('');
+  const [copiedWebhook, setCopiedWebhook] = useState(false);
 
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -200,12 +207,28 @@ export const AdminSettings: React.FC = () => {
         window.dispatchEvent(new Event('printshoppro_settings_updated'));
       } catch (e) {}
 
+      const payload: any = { ...settings };
+      if (payuSaltInput.trim()) {
+        payload.payu_merchant_salt = payuSaltInput.trim();
+      } else {
+        delete payload.payu_merchant_salt;
+      }
+
       const res = await adminFetch('/api/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(settings)
+        body: JSON.stringify(payload)
       });
       if (res.ok) {
+        const json = await res.json();
+        if (json?.data) {
+          setSettings(json.data);
+          updateSettingsCache({
+            ...json.data,
+            payu_enabled: Boolean(json.data.payu_enabled && json.data.payu_configured)
+          });
+        }
+        setPayuSaltInput('');
         setSavedSuccess(true);
         setTimeout(() => setSavedSuccess(false), 4000);
       }
@@ -350,7 +373,114 @@ export const AdminSettings: React.FC = () => {
           </div>
         </div>
 
-        {/* Section 2: UPI Gateway & Real-Time Dynamic QR */}
+        {/* Section 2: PayU India Automated Payment Gateway */}
+        <div className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-emerald-200/90 shadow-xs space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-900">
+                  PayU India (payu.in) — Automatic Payment Verification Gateway
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  PayU દ્વારા ગ્રાહક UPI, GPay, PhonePe, Card કે NetBanking થી પૈસા ભરશે એટલે 2 સેકન્ડમાં ઓર્ડર આપમેળે Verify થઈ જશે.
+                </p>
+              </div>
+            </div>
+
+            <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-xs font-extrabold text-emerald-900 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(settings.payu_enabled)}
+                onChange={(e) => setSettings({ ...settings, payu_enabled: e.target.checked })}
+                className="w-4 h-4 rounded text-emerald-600 cursor-pointer"
+              />
+              <span>Enable PayU Gateway</span>
+            </label>
+          </div>
+
+          {settings.payu_env_override && (
+            <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 font-semibold flex items-center gap-2">
+              <Info className="w-4 h-4 text-blue-600 shrink-0" />
+              <span>Environment Variables (`PAYU_MERCHANT_KEY` &amp; `PAYU_MERCHANT_SALT`) Vercel માં પહેલેથી એક્ટિવ છે.</span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="text-xs font-bold text-slate-900 block mb-1.5">
+                PayU Environment Mode
+              </label>
+              <select
+                value={settings.payu_mode || 'live'}
+                onChange={(e) => setSettings({ ...settings, payu_mode: e.target.value === 'test' ? 'test' : 'live' })}
+                className="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="live">Live Production (secure.payu.in)</option>
+                <option value="test">Test / Sandbox (test.payu.in)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-slate-900 block mb-1.5">
+                PayU Merchant Key
+              </label>
+              <input
+                type="text"
+                value={settings.payu_merchant_key || ''}
+                onChange={(e) => setSettings({ ...settings, payu_merchant_key: e.target.value })}
+                placeholder="e.g. JPM7Fg or your PayU Key"
+                className="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-slate-900 block mb-1.5 flex items-center justify-between">
+                <span>PayU Merchant Salt</span>
+                {settings.payu_salt_configured && (
+                  <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                    Saved ✓
+                  </span>
+                )}
+              </label>
+              <input
+                type="password"
+                value={payuSaltInput}
+                onChange={(e) => setPayuSaltInput(e.target.value)}
+                placeholder={settings.payu_salt_configured ? '•••••••• (Leave blank to keep)' : 'Enter PayU Merchant Salt'}
+                className="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="min-w-0">
+              <span className="font-bold text-slate-800 block">PayU Webhook URL (S2S Payment Auto-Confirm):</span>
+              <span className="text-[11px] font-mono text-blue-800 break-all">
+                {typeof window !== 'undefined' ? `${window.location.origin}/api/payment/payu/webhook` : 'https://printshop-pro.vercel.app/api/payment/payu/webhook'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const url = typeof window !== 'undefined'
+                  ? `${window.location.origin}/api/payment/payu/webhook`
+                  : 'https://printshop-pro.vercel.app/api/payment/payu/webhook';
+                navigator.clipboard.writeText(url);
+                setCopiedWebhook(true);
+                setTimeout(() => setCopiedWebhook(false), 2500);
+              }}
+              className="px-3 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-bold text-[11px] flex items-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              {copiedWebhook ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedWebhook ? 'Copied!' : 'Copy Webhook URL'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Section 2B: Direct UPI QR (Fallback Option) */}
         <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200 shadow-xs space-y-4">
           <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
             <CreditCard className="w-4 h-4 text-blue-700" />

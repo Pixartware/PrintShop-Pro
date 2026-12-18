@@ -202,6 +202,9 @@ export interface Order {
     | 'Cancelled'
     | 'On Hold';
   payment_id?: string;
+  payu_txnid?: string;
+  payment_gateway?: string;
+  payment_mode?: string;
   utr?: string;
   payment_screenshot?: string;
   google_drive_folder?: string;
@@ -221,6 +224,11 @@ export interface PaymentRecord {
   order_id?: string;
   order_number: string;
   amount: number;
+  gateway?: string;
+  txnid?: string;
+  mihpayid?: string;
+  bank_ref_num?: string;
+  payment_mode?: string;
   utr?: string;
   screenshot_url?: string;
   status: string;

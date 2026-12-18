@@ -1,17 +1,31 @@
+const crypto = require('crypto');
 const QRCode = require('qrcode');
 const db = require('./db');
+
+function sha512Hex(str) {
+  return crypto.createHash('sha512').update(String(str), 'utf8').digest('hex').toLowerCase();
+}
+
+function constantTimeEqualHex(a, b) {
+  const s1 = String(a || '').trim().toLowerCase();
+  const s2 = String(b || '').trim().toLowerCase();
+  if (!s1 || s1.length !== s2.length) return false;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(s1, 'utf8'), Buffer.from(s2, 'utf8'));
+  } catch {
+    return false;
+  }
+}
 
 class PaymentService {
   getUpiUri({ orderNumber, amount, note = null }) {
     const settings = db.getSettings();
-    const upiId = settings.upi_id || "aksharstudio-3@okisbii";
-    const businessName = settings.business_name || "Craftique";
+    const upiId = settings.upi_id || 'aksharstudio-2@okicici';
+    const businessName = settings.business_name || 'Akshar PrintShop Pro';
     const cleanAmount = Math.round(Number(amount));
     const txnNote = encodeURIComponent(note || orderNumber);
     const payeeName = encodeURIComponent(businessName);
 
-    // Format strictly according to specification:
-    // upi://pay?pa=aksharstudio-3@okisbii&pn=Craftique&am=1230&cu=INR&tn=CRQ-20260913-0001
     return `upi://pay?pa=${upiId}&pn=${payeeName}&am=${cleanAmount}&cu=INR&tn=${txnNote}`;
   }
 
@@ -48,6 +62,200 @@ class PaymentService {
       gpay: `tez://upi/pay?${paramsOnly}`,
       phonepe: `phonepe://pay?${paramsOnly}`,
       paytm: `paytmmp://pay?${paramsOnly}`
+    };
+  }
+
+  // ==========================================
+  // PAYU INDIA (payu.in) HOSTED GATEWAY HELPERS
+  // ==========================================
+  getPayuEndpoints(mode = 'live') {
+    if (mode === 'test') {
+      return {
+        paymentUrl: 'https://test.payu.in/_payment',
+        verifyUrl: 'https://test.payu.in/merchant/postservice.php?form=2'
+      };
+    }
+    return {
+      paymentUrl: 'https://secure.payu.in/_payment',
+      verifyUrl: 'https://info.payu.in/merchant/postservice.php?form=2'
+    };
+  }
+
+  buildPayuCheckoutPayload({ order, baseUrl }) {
+    const payu = db.getPayuConfig();
+    if (!payu.configured) {
+      throw new Error('PayU Merchant Key અને Salt હજી સેટ કરેલા નથી. કૃપા કરીને Admin Settings માં ઉમેરો.');
+    }
+    if (!payu.enabled) {
+      throw new Error('PayU Payment Gateway હાલમાં બંધ છે.');
+    }
+
+    const txnid = `AP${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+    const amount = Number(order.grand_total).toFixed(2);
+    const productinfo = `PrintShop Order ${order.order_number}`;
+    const rawFirstName = String(order.customer_name || 'Customer')
+      .trim()
+      .split(/\s+/)[0]
+      .replace(/[^a-zA-Z0-9 _.-]/g, '');
+    const firstname = rawFirstName || 'Customer';
+    const cleanPhone = String(order.customer_phone || '').replace(/[^0-9]/g, '').slice(-10) || '9999999999';
+    const email = String(order.customer_email || '').trim() || `${cleanPhone}@customer.printshoppro.in`;
+
+    const cleanBaseUrl = String(baseUrl).replace(/\/+$/, '');
+    const surl = `${cleanBaseUrl}/api/payment/payu/callback`;
+    const furl = `${cleanBaseUrl}/api/payment/payu/callback`;
+
+    const udf1 = String(order.order_number);
+    const udf2 = '';
+    const udf3 = '';
+    const udf4 = '';
+    const udf5 = '';
+
+    // Official PayU SHA-512 Request Hash Formula:
+    // sha512(key|txnid|amount|productinfo|firstname|email|udf1|udf2|udf3|udf4|udf5||||||SALT)
+    const hashString = [
+      payu.key,
+      txnid,
+      amount,
+      productinfo,
+      firstname,
+      email,
+      udf1,
+      udf2,
+      udf3,
+      udf4,
+      udf5,
+      '',
+      '',
+      '',
+      '',
+      '',
+      payu.salt
+    ].join('|');
+
+    const hash = sha512Hex(hashString);
+    const { paymentUrl } = this.getPayuEndpoints(payu.mode);
+
+    // Save txnid on order so callback & webhook can correlate
+    db.updateOrder(order.order_number, {
+      payu_txnid: txnid,
+      payment_gateway: 'PayU'
+    });
+
+    return {
+      gatewayUrl: paymentUrl,
+      mode: payu.mode,
+      txnid,
+      fields: {
+        key: payu.key,
+        txnid,
+        amount,
+        productinfo,
+        firstname,
+        email,
+        phone: cleanPhone,
+        surl,
+        furl,
+        udf1,
+        udf2,
+        udf3,
+        udf4,
+        udf5,
+        hash
+      }
+    };
+  }
+
+  verifyPayuResponseHash(payload) {
+    const payu = db.getPayuConfig();
+    if (!payu.configured || !payload || !payload.hash) return false;
+
+    const status = String(payload.status || '');
+    const udf1 = String(payload.udf1 || '');
+    const udf2 = String(payload.udf2 || '');
+    const udf3 = String(payload.udf3 || '');
+    const udf4 = String(payload.udf4 || '');
+    const udf5 = String(payload.udf5 || '');
+    const email = String(payload.email || '');
+    const firstname = String(payload.firstname || '');
+    const productinfo = String(payload.productinfo || '');
+    const amount = String(payload.amount || '');
+    const txnid = String(payload.txnid || '');
+    const key = String(payload.key || payu.key);
+    const additionalCharges = String(payload.additionalCharges ?? payload.additional_charges ?? '').trim();
+
+    // Reverse hash string:
+    // [additionalCharges|]SALT|status||||||udf5|udf4|udf3|udf2|udf1|email|firstname|productinfo|amount|txnid|key
+    const baseParts = [
+      payu.salt,
+      status,
+      '',
+      '',
+      '',
+      '',
+      '',
+      udf5,
+      udf4,
+      udf3,
+      udf2,
+      udf1,
+      email,
+      firstname,
+      productinfo,
+      amount,
+      txnid,
+      key
+    ];
+    if (additionalCharges !== '') {
+      baseParts.unshift(additionalCharges);
+    }
+
+    const expectedHash = sha512Hex(baseParts.join('|'));
+    return constantTimeEqualHex(expectedHash, payload.hash);
+  }
+
+  async verifyPayuTransactionApi(txnid) {
+    const payu = db.getPayuConfig();
+    if (!payu.configured) {
+      throw new Error('PayU credentials are not configured.');
+    }
+    const cleanTxnId = String(txnid || '').trim();
+    if (!cleanTxnId) {
+      throw new Error('Transaction ID is required.');
+    }
+
+    const { verifyUrl } = this.getPayuEndpoints(payu.mode);
+    const command = 'verify_payment';
+    const hash = sha512Hex(`${payu.key}|${command}|${cleanTxnId}|${payu.salt}`);
+
+    const params = new URLSearchParams({
+      key: payu.key,
+      command,
+      var1: cleanTxnId,
+      hash
+    });
+
+    const res = await fetch(verifyUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: params.toString(),
+      signal: AbortSignal.timeout(10000)
+    });
+
+    const text = await res.text();
+    let json = null;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      throw new Error('Unexpected response from PayU verification API.');
+    }
+
+    const detailsMap = json?.transaction_details || {};
+    const txnDetails = detailsMap[cleanTxnId] || Object.values(detailsMap)[0] || null;
+    return {
+      ok: json?.status === 1 && Boolean(txnDetails),
+      raw: json,
+      txnDetails
     };
   }
 }

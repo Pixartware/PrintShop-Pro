@@ -58,13 +58,17 @@ export const OrderSuccessModal: React.FC<OrderSuccessModalProps> = ({
 
         <div>
           <span className="text-xs uppercase font-bold tracking-widest text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
-            Order Successfully Placed
+            {order.payment_status === 'Verified'
+              ? `Payment Auto-Verified${order.payment_gateway ? ` via ${order.payment_gateway}` : ''}`
+              : 'Order Successfully Placed'}
           </span>
           <h2 className="font-extrabold text-3xl text-slate-900 dark:text-white mt-3">
             Thank you, {order.customer_name}!
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
-            Your customized print job has been received by our digital press studio.
+            {order.payment_status === 'Verified'
+              ? `₹${order.grand_total.toLocaleString('en-IN')} payment received & verified automatically${order.payment_id ? ` (Ref: ${order.payment_id})` : ''}. Your print job is now ready for production.`
+              : 'Your customized print job has been received by our digital press studio.'}
           </p>
         </div>
 

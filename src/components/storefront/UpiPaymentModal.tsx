@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import QRCode from 'qrcode';
-import { Copy, Check, ShieldCheck, ArrowRight, UploadCloud, MessageCircle, AlertCircle, Sparkles, Smartphone } from 'lucide-react';
+import { Copy, Check, ShieldCheck, ArrowRight, UploadCloud, MessageCircle, AlertCircle, Smartphone, CreditCard, Lock, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
 
 interface UpiPaymentModalProps {
@@ -8,6 +8,7 @@ interface UpiPaymentModalProps {
   amount: number;
   customerName: string;
   customerPhone?: string;
+  initialFailureMessage?: string | null;
   onPaymentSubmitted: () => void;
   onClose?: () => void;
 }
@@ -17,6 +18,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
   amount,
   customerName,
   customerPhone,
+  initialFailureMessage = null,
   onPaymentSubmitted,
   onClose
 }) => {
@@ -24,19 +26,62 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
   const UPI_ID = settings.upi_id || "aksharstudio-2@okicici";
   const BUSINESS_NAME = settings.business_name || "Akshar PrintShop Pro";
   const cleanAmount = Math.round(amount);
+  const payuEnabled = Boolean(settings.payu_enabled);
 
   // Exact UPI URI according to specification:
   // upi://pay?pa=aksharstudio-2@okicici&pn=Akshar PrintShop Pro&am=1230&cu=INR&tn=CRQ-20260913-0001
   const upiUri = `upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(BUSINESS_NAME)}&am=${cleanAmount}&cu=INR&tn=${encodeURIComponent(orderNumber)}`;
 
-
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [isClaiming, setIsClaiming] = useState(false);
+  const [showManualQr, setShowManualQr] = useState(!payuEnabled);
   const [utrNumber, setUtrNumber] = useState('');
   const [screenshotFile, setScreenshotFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [payuLoading, setPayuLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(initialFailureMessage);
+
+  useEffect(() => {
+    setErrorMsg(initialFailureMessage || null);
+  }, [initialFailureMessage]);
+
+  useEffect(() => {
+    if (!payuEnabled) setShowManualQr(true);
+  }, [payuEnabled]);
+
+  const handlePayWithPayU = async () => {
+    setErrorMsg(null);
+    setPayuLoading(true);
+    try {
+      const res = await fetch('/api/payment/payu/initiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order_number: orderNumber })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(json.error || 'Could not start PayU Checkout.');
+      }
+
+      const { gatewayUrl, fields } = json.data;
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = gatewayUrl;
+      Object.entries(fields).forEach(([k, v]) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = k;
+        input.value = String(v ?? '');
+        form.appendChild(input);
+      });
+      document.body.appendChild(form);
+      form.submit();
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Unable to connect to PayU gateway.');
+      setPayuLoading(false);
+    }
+  };
 
   // Generate dynamic QR code in browser
   useEffect(() => {
@@ -142,10 +187,74 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 space-y-6">
+        <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+          {errorMsg && !isClaiming && (
+            <div className="p-3.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-200 rounded-xl text-xs flex items-center gap-2 font-semibold">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
           {!isClaiming ? (
-            /* STEP 1: QR & Payment Info */
-            <div className="space-y-6">
+            /* STEP 1: PayU Online Checkout & Optional Direct UPI QR */
+            <div className="space-y-5">
+              {payuEnabled && (
+                <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50/70 dark:from-emerald-950/40 dark:to-slate-900 border-2 border-emerald-300 dark:border-emerald-800 space-y-3.5 shadow-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="inline-flex items-center gap-1 text-[10px] uppercase font-extrabold tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-600 text-white">
+                        <ShieldCheck className="w-3 h-3" />
+                        Instant Auto-Verify
+                      </span>
+                      <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white mt-1.5">
+                        Pay Online Securely with PayU India
+                      </h3>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
+                        UPI (GPay, PhonePe, Paytm), Debit/Credit Card, NetBanking • પેમેન્ટ થતાં જ તરત ઓટોમેટિક Verify થશે.
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={payuLoading}
+                    onClick={handlePayWithPayU}
+                    className="w-full bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-60 text-white font-extrabold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 text-sm shadow-lg shadow-emerald-600/25 transition-all cursor-pointer"
+                  >
+                    {payuLoading ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        <span>Redirecting to PayU Secure Gateway...</span>
+                      </>
+                    ) : (
+                      <>
+                        <CreditCard className="w-4 h-4" />
+                        <span>Pay ₹{cleanAmount.toLocaleString('en-IN')} Now via PayU</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </>
+                    )}
+                  </button>
+
+                  <div className="flex items-center justify-center gap-1.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                    <Lock className="w-3 h-3 text-emerald-600" />
+                    <span>256-bit SHA-512 Secured by PayU.in ({settings.payu_mode === 'test' ? 'Sandbox Test Mode' : 'Live Gateway'})</span>
+                  </div>
+                </div>
+              )}
+
+              {payuEnabled && (
+                <button
+                  type="button"
+                  onClick={() => setShowManualQr((v) => !v)}
+                  className="w-full py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between cursor-pointer"
+                >
+                  <span>Or Pay Manually via Direct UPI QR &amp; UTR</span>
+                  {showManualQr ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                </button>
+              )}
+
+              {showManualQr && (
+              <div className="space-y-5">
               {/* Dynamic QR Display */}
               <div className="bg-white dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm mx-auto max-w-[280px] text-center">
                 {qrDataUrl ? (
@@ -244,6 +353,8 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
                   WhatsApp payment confirmation to studio
                 </a>
               </div>
+              </div>
+              )}
             </div>
           ) : (
             /* STEP 2: Claim Verification Form */

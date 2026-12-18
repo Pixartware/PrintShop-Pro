@@ -735,9 +735,30 @@ class Database {
     return true;
   }
 
+  getPayuConfig() {
+    this.ensureSecuritySettings();
+    const s = this.data.settings || {};
+    const key = String(process.env.PAYU_MERCHANT_KEY || s.payu_merchant_key || '').trim();
+    const salt = String(process.env.PAYU_MERCHANT_SALT || s.payu_merchant_salt || '').trim();
+    const modeRaw = String(process.env.PAYU_MODE || s.payu_mode || 'live').trim().toLowerCase();
+    const mode = modeRaw === 'test' ? 'test' : 'live';
+    const hasEnv = Boolean(process.env.PAYU_MERCHANT_KEY && process.env.PAYU_MERCHANT_SALT);
+    const enabled = s.payu_enabled !== undefined ? Boolean(s.payu_enabled) : hasEnv;
+    const configured = Boolean(key && salt);
+    return {
+      enabled: Boolean(enabled && configured),
+      rawEnabled: Boolean(enabled),
+      configured,
+      mode,
+      key,
+      salt
+    };
+  }
+
   getPublicSettings() {
     this.ensureSecuritySettings();
     const s = this.data.settings || {};
+    const payu = this.getPayuConfig();
     return {
       brand_title: s.brand_title,
       business_name: s.business_name,
@@ -748,6 +769,9 @@ class Database {
       shipping_fee: s.shipping_fee,
       free_shipping_threshold: s.free_shipping_threshold,
       order_prefix: s.order_prefix,
+      payu_enabled: payu.enabled,
+      payu_mode: payu.mode,
+      payu_configured: payu.configured,
       printing_config: this.getPrintingConfig()
     };
   }
@@ -824,10 +848,18 @@ class Database {
 
   getAdminSettingsSafe() {
     const s = { ...(this.data.settings || {}) };
+    const payu = this.getPayuConfig();
     delete s.admin_password_hash;
     delete s.admin_password_salt;
     delete s.auth_secret;
     delete s.admin_pin;
+    delete s.payu_merchant_salt;
+    s.payu_enabled = payu.rawEnabled;
+    s.payu_mode = payu.mode;
+    s.payu_merchant_key = payu.key;
+    s.payu_salt_configured = Boolean(payu.salt);
+    s.payu_configured = payu.configured;
+    s.payu_env_override = Boolean(process.env.PAYU_MERCHANT_KEY && process.env.PAYU_MERCHANT_SALT);
     return s;
   }
 
@@ -1339,6 +1371,12 @@ class Database {
     return null;
   }
 
+  getOrderByPayuTxnId(txnid) {
+    if (!txnid) return null;
+    const clean = String(txnid).trim();
+    return (this.data.orders || []).find(o => o.payu_txnid === clean) || null;
+  }
+
   getOrdersByCustomerPhone(phone) {
     if (!phone) return [];
     const cleanDigits = String(phone).replace(/[^0-9]/g, '').slice(-10);
@@ -1507,6 +1545,87 @@ class Database {
     return payment;
   }
 
+  recordGatewayPayment({
+    order_number,
+    gateway = 'PayU',
+    txnid = '',
+    mihpayid = '',
+    bank_ref_num = '',
+    payment_mode = '',
+    amount = 0,
+    status = 'Verified',
+    error_message = ''
+  }) {
+    if (!this.data.payments) this.data.payments = [];
+    const isSuccess = status === 'Verified';
+    const existingIdx = this.data.payments.findIndex(
+      p => (txnid && p.txnid === txnid) || (mihpayid && p.mihpayid === mihpayid)
+    );
+
+    const record = {
+      id: existingIdx >= 0 ? this.data.payments[existingIdx].id : `pay-${Date.now()}`,
+      order_number,
+      amount: Number(amount),
+      gateway,
+      txnid: String(txnid || ''),
+      mihpayid: String(mihpayid || ''),
+      bank_ref_num: String(bank_ref_num || ''),
+      payment_mode: String(payment_mode || ''),
+      utr: String(bank_ref_num || mihpayid || txnid || ''),
+      screenshot_url: '',
+      status,
+      verified_by: isSuccess ? `${gateway} Auto-Verify` : undefined,
+      verified_at: isSuccess ? new Date().toISOString() : undefined,
+      rejection_reason: !isSuccess ? error_message || 'Gateway payment failed' : undefined,
+      created_at: existingIdx >= 0 ? this.data.payments[existingIdx].created_at : new Date().toISOString()
+    };
+
+    if (existingIdx >= 0) {
+      this.data.payments[existingIdx] = record;
+    } else {
+      this.data.payments.unshift(record);
+    }
+
+    const order = this.getOrderById(order_number);
+    if (order) {
+      const updates = {
+        payment_status: status,
+        order_status: isSuccess ? 'PAYMENT VERIFIED' : 'PAYMENT PENDING',
+        payment_gateway: gateway,
+        payment_mode: String(payment_mode || ''),
+        payment_id: String(mihpayid || txnid || ''),
+        payu_txnid: String(txnid || order.payu_txnid || ''),
+        utr: String(bank_ref_num || mihpayid || order.utr || '')
+      };
+
+      if (isSuccess && Array.isArray(order.timeline)) {
+        updates.timeline = order.timeline.map((step) => {
+          if (step.status === 'NEW' || step.status === 'PAYMENT PENDING') {
+            return {
+              ...step,
+              completed: true,
+              current: step.status === 'PAYMENT PENDING',
+              date: step.date || new Date().toISOString()
+            };
+          }
+          return { ...step, current: false };
+        });
+      }
+      this.updateOrder(order.order_number, updates);
+    }
+
+    this.logAudit({
+      user: `${gateway} Gateway`,
+      action: isSuccess ? `Auto-Verified Payment (${payment_mode || 'Online'})` : `Gateway Payment ${status}`,
+      entity_type: 'Order',
+      entity_id: order_number,
+      new_value: isSuccess ? `₹${amount} • Ref: ${mihpayid || bank_ref_num || txnid}` : error_message || status
+    });
+
+    this.save();
+    return record;
+  }
+
   verifyPayment({ payment_id, order_number, verified_by, action, rejection_reason }) {
     const status = action === 'verify' ? 'Verified' : 'Verification Required';
     const pIdx = this.data.payments.findIndex(p => p.id === payment_id || p.order_number === order_number);
@@ -1593,7 +1712,29 @@ class Database {
   }
 
   updateSettings(newSettings) {
-    this.data.settings = { ...this.data.settings, ...newSettings };
+    const incoming = { ...(newSettings || {}) };
+    delete incoming.admin_password_hash;
+    delete incoming.admin_password_salt;
+    delete incoming.auth_secret;
+    delete incoming.admin_pin;
+    delete incoming.payu_salt_configured;
+    delete incoming.payu_configured;
+    delete incoming.payu_env_override;
+    // Preserve existing PayU salt if admin leaves salt field blank or masked
+    if (
+      incoming.payu_merchant_salt === undefined ||
+      incoming.payu_merchant_salt === null ||
+      String(incoming.payu_merchant_salt).trim() === '' ||
+      String(incoming.payu_merchant_salt).includes('••••')
+    ) {
+      delete incoming.payu_merchant_salt;
+    } else {
+      incoming.payu_merchant_salt = String(incoming.payu_merchant_salt).trim();
+    }
+    if (incoming.payu_merchant_key !== undefined) {
+      incoming.payu_merchant_key = String(incoming.payu_merchant_key || '').trim();
+    }
+    this.data.settings = { ...this.data.settings, ...incoming };
     this.save();
     return this.data.settings;
   }

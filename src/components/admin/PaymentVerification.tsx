@@ -12,6 +12,7 @@ export const PaymentVerification: React.FC = () => {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [rejectPrompt, setRejectPrompt] = useState<{ id: string; orderNumber: string } | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [payuCheckMsg, setPayuCheckMsg] = useState<string | null>(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -60,6 +61,29 @@ export const PaymentVerification: React.FC = () => {
     }
   };
 
+  const handlePayuSyncCheck = async (p: PaymentRecord) => {
+    setActionLoading(p.id);
+    setPayuCheckMsg(null);
+    try {
+      const res = await fetch('/api/payment/payu/verify-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order_number: p.order_number, txnid: p.txnid })
+      });
+      const json = await res.json();
+      if (json.verified) {
+        setPayuCheckMsg(`✅ Order ${p.order_number} verified automatically with PayU!`);
+        loadData();
+      } else {
+        setPayuCheckMsg(json.message || json.error || `Order ${p.order_number}: Not confirmed yet.`);
+      }
+    } catch (err: any) {
+      setPayuCheckMsg(err?.message || 'Error contacting PayU API.');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
   const getOrderForPayment = (orderNum: string) => {
     return orders.find(o => o.order_number === orderNum);
   };
@@ -69,10 +93,10 @@ export const PaymentVerification: React.FC = () => {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="font-serif font-bold text-2xl text-slate-900">
-            UPI Payment Verification Queue
+            Payment &amp; PayU Auto-Verification Queue
           </h2>
           <p className="text-xs text-slate-500 mt-1">
-            Review customer claimed payments, cross-reference UTR transaction IDs, and inspect banking screenshots.
+            PayU Gateway transactions verify automatically. Manual UPI claims can be verified or rejected below.
           </p>
         </div>
 
@@ -84,6 +108,12 @@ export const PaymentVerification: React.FC = () => {
           <span>Refresh Queue</span>
         </button>
       </div>
+
+      {payuCheckMsg && (
+        <div className="p-3 rounded-2xl border border-blue-200 bg-blue-50 text-xs font-bold text-blue-900">
+          {payuCheckMsg}
+        </div>
+      )}
 
       {/* Payments List */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
@@ -115,7 +145,12 @@ export const PaymentVerification: React.FC = () => {
                   return (
                     <tr key={p.id} className="hover:bg-slate-50 transition-colors">
                       <td className="py-4 px-4 font-mono font-bold text-slate-900">
-                        {p.order_number}
+                        <div>{p.order_number}</div>
+                        {p.gateway === 'PayU' && (
+                          <span className="inline-block mt-1 text-[10px] font-sans font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            PayU {p.payment_mode ? `• ${p.payment_mode}` : 'Gateway'}
+                          </span>
+                        )}
                       </td>
                       <td className="py-4 px-4">
                         <span className="font-semibold text-slate-800 block">
@@ -163,7 +198,20 @@ export const PaymentVerification: React.FC = () => {
                       </td>
                       <td className="py-4 px-4 text-right">
                         {!isVerified ? (
-                          <div className="flex items-center justify-end gap-2">
+                          <div className="flex flex-wrap items-center justify-end gap-2">
+                            {p.gateway === 'PayU' && (
+                              <button
+                                type="button"
+                                disabled={actionLoading === p.id}
+                                onClick={() => handlePayuSyncCheck(p)}
+                                className="bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-bold px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1 cursor-pointer"
+                                title="Query PayU verify_payment API"
+                              >
+                                <RefreshCw className={`w-3 h-3 ${actionLoading === p.id ? 'animate-spin' : ''}`} />
+                                <span>Check PayU</span>
+                              </button>
+                            )}
+
                             <button
                               type="button"
                               disabled={actionLoading === p.id}
@@ -185,7 +233,7 @@ export const PaymentVerification: React.FC = () => {
                         ) : (
                           <span className="text-xs text-emerald-700 font-bold flex items-center justify-end gap-1">
                             <ShieldCheck className="w-4 h-4" />
-                            Verified by Studio
+                            {p.verified_by || 'Verified by Studio'}
                           </span>
                         )}
                       </td>

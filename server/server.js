@@ -982,6 +982,200 @@ app.post('/api/payment/verify', requireAdmin, (req, res) => {
 });
 
 // ==========================================
+// 4.1 PAYU INDIA (payu.in) GATEWAY & AUTO-VERIFICATION
+// ==========================================
+function getRequestBaseUrl(req) {
+  const host = req.get('x-forwarded-host') || req.get('host') || 'printshop-pro.vercel.app';
+  const protoHeader = req.get('x-forwarded-proto');
+  const proto = protoHeader
+    ? protoHeader.split(',')[0].trim()
+    : host.includes('localhost') || host.startsWith('127.0.0.1')
+    ? 'http'
+    : 'https';
+  return `${proto}://${host}`;
+}
+
+function processPayuGatewayPayload(payload = {}) {
+  const txnid = String(payload.txnid || payload.merchantTransactionId || '').trim();
+  const udf1Order = String(payload.udf1 || '').trim();
+  const statusRaw = String(payload.status || '').trim().toLowerCase();
+  const mihpayid = String(payload.mihpayid || payload.payuId || '').trim();
+  const bankRef = String(payload.bank_ref_num || payload.bankRefNum || '').trim();
+  const mode = String(payload.mode || payload.paymentMode || '').trim();
+  const amount = Number(payload.amount || 0);
+  const errorMsg = String(payload.error_Message || payload.errorMessage || payload.field9 || '').trim();
+
+  const order = (udf1Order && db.getOrderById(udf1Order)) || (txnid && db.getOrderByPayuTxnId(txnid));
+  if (!order) {
+    return { ok: false, reason: 'Order not found for PayU transaction', orderNumber: udf1Order || '', txnid };
+  }
+
+  const hashOk = paymentService.verifyPayuResponseHash(payload);
+  const amountMatches = amount > 0 && Math.abs(amount - Number(order.grand_total)) <= 1;
+
+  if (hashOk && amountMatches && statusRaw === 'success') {
+    const rec = db.recordGatewayPayment({
+      order_number: order.order_number,
+      gateway: 'PayU',
+      txnid,
+      mihpayid,
+      bank_ref_num: bankRef,
+      payment_mode: mode || 'Online',
+      amount: order.grand_total,
+      status: 'Verified'
+    });
+    return {
+      ok: true,
+      verified: true,
+      orderNumber: order.order_number,
+      mihpayid,
+      bank_ref_num: bankRef,
+      mode,
+      record: rec
+    };
+  }
+
+  const failureReason = !hashOk
+    ? 'PayU security hash verification failed'
+    : !amountMatches
+    ? `Order amount mismatch (₹${amount} vs ₹${order.grand_total})`
+    : errorMsg || `Payment ${statusRaw || 'failed'}`;
+
+  db.recordGatewayPayment({
+    order_number: order.order_number,
+    gateway: 'PayU',
+    txnid,
+    mihpayid,
+    bank_ref_num: bankRef,
+    payment_mode: mode || 'Online',
+    amount: amount || order.grand_total,
+    status: 'Verification Required',
+    error_message: failureReason
+  });
+
+  return {
+    ok: hashOk,
+    verified: false,
+    orderNumber: order.order_number,
+    mihpayid,
+    reason: failureReason
+  };
+}
+
+app.post('/api/payment/payu/initiate', (req, res) => {
+  try {
+    const { order_number } = req.body || {};
+    if (!order_number) {
+      return res.status(400).json({ success: false, error: 'Order number is required.' });
+    }
+    const order = db.getOrderById(order_number);
+    if (!order) {
+      return res.status(404).json({ success: false, error: 'Order not found.' });
+    }
+    if (order.payment_status === 'Verified') {
+      return res.status(409).json({ success: false, error: 'This order is already paid and verified.' });
+    }
+
+    const baseUrl = getRequestBaseUrl(req);
+    const payload = paymentService.buildPayuCheckoutPayload({ order, baseUrl });
+    res.json({ success: true, data: payload });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// Browser return URL (surl / furl) from PayU Checkout
+app.all('/api/payment/payu/callback', async (req, res) => {
+  try {
+    if (db.isRemotePersistenceEnabled()) {
+      await db.syncFromRemote(true);
+    }
+    const payload = req.method === 'POST' ? req.body : req.query;
+    const outcome = processPayuGatewayPayload(payload);
+    if (db.isRemotePersistenceEnabled()) {
+      await db.flushRemote();
+    }
+
+    const baseUrl = getRequestBaseUrl(req);
+    const params = new URLSearchParams();
+    params.set('payu_status', outcome.verified ? 'success' : 'failure');
+    if (outcome.orderNumber) params.set('order', outcome.orderNumber);
+    if (outcome.mihpayid) params.set('mihpayid', outcome.mihpayid);
+    if (!outcome.verified && outcome.reason) params.set('msg', outcome.reason);
+
+    return res.redirect(302, `${baseUrl}/?${params.toString()}`);
+  } catch (err) {
+    const baseUrl = getRequestBaseUrl(req);
+    return res.redirect(302, `${baseUrl}/?payu_status=failure&msg=${encodeURIComponent(err.message || 'Callback error')}`);
+  }
+});
+
+// Server-to-Server PayU Webhook
+app.post('/api/payment/payu/webhook', async (req, res) => {
+  try {
+    if (db.isRemotePersistenceEnabled()) {
+      await db.syncFromRemote(true);
+    }
+    const outcome = processPayuGatewayPayload(req.body || {});
+    if (db.isRemotePersistenceEnabled()) {
+      await db.flushRemote();
+    }
+    if (!outcome.ok && outcome.reason === 'PayU security hash verification failed') {
+      return res.status(400).json({ success: false, error: outcome.reason });
+    }
+    return res.json({ success: true, verified: outcome.verified, order_number: outcome.orderNumber });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Server-to-Server PayU verify_payment API query (for Admin or manual re-check)
+app.post('/api/payment/payu/verify-status', async (req, res) => {
+  try {
+    const { order_number, txnid } = req.body || {};
+    const order = order_number ? db.getOrderById(order_number) : db.getOrderByPayuTxnId(txnid);
+    const targetTxnId = txnid || order?.payu_txnid;
+    if (!targetTxnId) {
+      return res.status(400).json({ success: false, error: 'No PayU transaction ID found for this order.' });
+    }
+
+    const apiRes = await paymentService.verifyPayuTransactionApi(targetTxnId);
+    if (!apiRes.ok || !apiRes.txnDetails) {
+      return res.json({ success: false, verified: false, message: 'Transaction not yet confirmed by PayU.' });
+    }
+
+    const d = apiRes.txnDetails;
+    const isSuccess = String(d.status || '').toLowerCase() === 'success';
+    const orderNum = order?.order_number || order_number || '';
+    const amountMatches = order ? Math.abs(Number(d.amt || d.amount || 0) - Number(order.grand_total)) <= 1 : true;
+
+    if (isSuccess && amountMatches && orderNum) {
+      const record = db.recordGatewayPayment({
+        order_number: orderNum,
+        gateway: 'PayU',
+        txnid: targetTxnId,
+        mihpayid: String(d.mihpayid || ''),
+        bank_ref_num: String(d.bank_ref_num || ''),
+        payment_mode: String(d.mode || 'Online'),
+        amount: Number(d.amt || order?.grand_total || 0),
+        status: 'Verified'
+      });
+      if (db.isRemotePersistenceEnabled()) await db.flushRemote();
+      return res.json({ success: true, verified: true, data: record, order: db.getOrderById(orderNum) });
+    }
+
+    return res.json({
+      success: true,
+      verified: false,
+      gatewayStatus: d.status,
+      message: d.error_Message || `Current PayU status: ${d.status}`
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ==========================================
 // 5. PRODUCTION, QC & DISPATCH
 // ==========================================
 app.get('/api/production/jobs', requireAdmin, (req, res) => {
