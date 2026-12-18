@@ -66,8 +66,185 @@ class PaymentService {
   }
 
   // ==========================================
-  // PAYU INDIA (payu.in) HOSTED GATEWAY HELPERS
+  // PAYU INDIA (payu.in) OAUTH2 PAYMENT LINKS + HOSTED GATEWAY HELPERS
   // ==========================================
+  getPayuOAuthEndpoints(mode = 'live') {
+    if (mode === 'test') {
+      return {
+        tokenUrl: 'https://uat-accounts.payu.in/oauth/token',
+        paymentLinksUrl: 'https://uatoneapi.payu.in/payment-links'
+      };
+    }
+    return {
+      tokenUrl: 'https://accounts.payu.in/oauth/token',
+      paymentLinksUrl: 'https://oneapi.payu.in/payment-links'
+    };
+  }
+
+  async getPayuOAuthToken(payu) {
+    const cacheKey = `${payu.mode}:${payu.clientId}`;
+    this._oauthTokenCache = this._oauthTokenCache || {};
+    const cached = this._oauthTokenCache[cacheKey];
+    if (cached && cached.expiresAt > Date.now() + 60_000) {
+      return cached.token;
+    }
+
+    const { tokenUrl } = this.getPayuOAuthEndpoints(payu.mode);
+    const body = new URLSearchParams({
+      client_id: payu.clientId,
+      client_secret: payu.clientSecret,
+      grant_type: 'client_credentials',
+      scope: 'create_payment_links read_payment_links'
+    });
+
+    const res = await fetch(tokenUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Accept: 'application/json'
+      },
+      body: body.toString(),
+      signal: AbortSignal.timeout(10000)
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.access_token) {
+      throw new Error(data.error_description || data.message || `PayU OAuth failed (HTTP ${res.status})`);
+    }
+
+    const expiresInSec = Number(data.expires_in) || 7200;
+    this._oauthTokenCache[cacheKey] = {
+      token: data.access_token,
+      expiresAt: Date.now() + expiresInSec * 1000
+    };
+    return data.access_token;
+  }
+
+  async createPayuPaymentLink({ order, baseUrl }) {
+    const payu = db.getPayuConfig();
+    if (!payu.oauthConfigured) {
+      throw new Error('PayU OAuth Client ID, Client Secret, and Merchant ID are required.');
+    }
+    if (!payu.enabled) {
+      throw new Error('PayU Payment Gateway is currently disabled.');
+    }
+
+    const token = await this.getPayuOAuthToken(payu);
+    const { paymentLinksUrl } = this.getPayuOAuthEndpoints(payu.mode);
+
+    const invoiceNumber = `PS${Date.now().toString(36).toUpperCase()}${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+    const subAmount = Math.round(Number(order.grand_total) * 100) / 100;
+    const customerName = String(order.customer_name || 'Customer').trim().slice(0, 60) || 'Customer';
+    const cleanPhone = String(order.customer_phone || '').replace(/[^0-9]/g, '').slice(-10) || '9999999999';
+    const email = String(order.customer_email || '').trim() || `${cleanPhone}@customer.printshoppro.in`;
+    const cleanBaseUrl = String(baseUrl).replace(/\/+$/, '');
+
+    const successURL = `${cleanBaseUrl}/?payu_oauth=1&payu_status=success&order=${encodeURIComponent(order.order_number)}&invoice=${encodeURIComponent(invoiceNumber)}`;
+    const failureURL = `${cleanBaseUrl}/?payu_oauth=1&payu_status=failure&order=${encodeURIComponent(order.order_number)}&invoice=${encodeURIComponent(invoiceNumber)}`;
+
+    const payload = {
+      subAmount,
+      isPartialPaymentAllowed: false,
+      description: `PrintShop Order ${order.order_number}`,
+      source: 'API',
+      invoiceNumber,
+      customerName,
+      customerPhone: cleanPhone,
+      customerEmail: email,
+      successURL,
+      failureURL,
+      udf: {
+        udf1: String(order.order_number),
+        udf2: 'PrintShopPro'
+      }
+    };
+
+    const res = await fetch(paymentLinksUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        merchantId: payu.merchantId,
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(12000)
+    });
+
+    const data = await res.json().catch(() => ({}));
+    const paymentLink = data?.result?.paymentLink || data?.paymentLink;
+    if (!res.ok || !paymentLink) {
+      throw new Error(data?.message || data?.error || `PayU Payment Link failed (HTTP ${res.status})`);
+    }
+
+    db.updateOrder(order.order_number, {
+      payu_txnid: invoiceNumber,
+      payu_invoice_number: invoiceNumber,
+      payu_payment_link: paymentLink,
+      payment_gateway: 'PayU'
+    });
+
+    return {
+      flow: 'oauth',
+      mode: payu.mode,
+      invoiceNumber: data?.result?.invoiceNumber || invoiceNumber,
+      paymentLink,
+      txnid: invoiceNumber
+    };
+  }
+
+  async verifyPayuPaymentLink(invoiceNumber) {
+    const payu = db.getPayuConfig();
+    if (!payu.oauthConfigured) {
+      throw new Error('PayU OAuth credentials are not configured.');
+    }
+    const cleanInvoice = String(invoiceNumber || '').trim();
+    if (!cleanInvoice) {
+      throw new Error('Invoice number is required.');
+    }
+
+    const token = await this.getPayuOAuthToken(payu);
+    const { paymentLinksUrl } = this.getPayuOAuthEndpoints(payu.mode);
+
+    const res = await fetch(`${paymentLinksUrl}/${encodeURIComponent(cleanInvoice)}`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        merchantId: payu.merchantId,
+        Accept: 'application/json'
+      },
+      signal: AbortSignal.timeout(10000)
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.message || data?.error || `PayU verification error (HTTP ${res.status})`);
+    }
+
+    const result = data?.result || data || {};
+    const status = String(result.status || '').toLowerCase();
+    const totalAmountPaid = Number(result.totalAmountPaid || 0);
+    const subAmount = Number(result.subAmount || 0);
+    const paid =
+      status === 'paid' ||
+      status === 'captured' ||
+      status === 'success' ||
+      (totalAmountPaid > 0 && subAmount > 0 && totalAmountPaid >= subAmount - 1);
+
+    const firstTxn = Array.isArray(result.transactions) && result.transactions.length > 0 ? result.transactions[0] : {};
+    return {
+      ok: true,
+      paid,
+      status: result.status || 'unknown',
+      totalAmountPaid,
+      subAmount,
+      mihpayid: String(firstTxn?.mihpayid || firstTxn?.payuId || result?.mihpayid || ''),
+      bankRefNum: String(firstTxn?.bankRefNum || firstTxn?.bank_ref_num || ''),
+      paymentMode: String(firstTxn?.mode || firstTxn?.paymentMode || 'Online'),
+      raw: result
+    };
+  }
+
   getPayuEndpoints(mode = 'live') {
     if (mode === 'test') {
       return {

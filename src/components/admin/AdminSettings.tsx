@@ -123,8 +123,11 @@ export const AdminSettings: React.FC = () => {
     catalog_source_path: '/Volumes/STUDIO/AKSHAR/AKSHAR 1TB/AKSHAR SALES/|| Akshar PrintShop Pro Products',
     payu_enabled: false,
     payu_mode: 'live',
+    payu_client_id: '',
+    payu_merchant_id: '13884989',
     payu_merchant_key: ''
   });
+  const [payuClientSecretInput, setPayuClientSecretInput] = useState('');
   const [payuSaltInput, setPayuSaltInput] = useState('');
   const [copiedWebhook, setCopiedWebhook] = useState(false);
 
@@ -208,6 +211,11 @@ export const AdminSettings: React.FC = () => {
       } catch (e) {}
 
       const payload: any = { ...settings };
+      if (payuClientSecretInput.trim()) {
+        payload.payu_client_secret = payuClientSecretInput.trim();
+      } else {
+        delete payload.payu_client_secret;
+      }
       if (payuSaltInput.trim()) {
         payload.payu_merchant_salt = payuSaltInput.trim();
       } else {
@@ -228,6 +236,7 @@ export const AdminSettings: React.FC = () => {
             payu_enabled: Boolean(json.data.payu_enabled && json.data.payu_configured)
           });
         }
+        setPayuClientSecretInput('');
         setPayuSaltInput('');
         setSavedSuccess(true);
         setTimeout(() => setSavedSuccess(false), 4000);
@@ -404,9 +413,64 @@ export const AdminSettings: React.FC = () => {
           {settings.payu_env_override && (
             <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 font-semibold flex items-center gap-2">
               <Info className="w-4 h-4 text-blue-600 shrink-0" />
-              <span>Environment Variables (`PAYU_MERCHANT_KEY` &amp; `PAYU_MERCHANT_SALT`) Vercel માં પહેલેથી એક્ટિવ છે.</span>
+              <span>Environment Variables (`PAYU_CLIENT_ID` / `PAYU_MERCHANT_KEY`) Vercel માં પહેલેથી એક્ટિવ છે.</span>
             </div>
           )}
+
+          {/* PayU OAuth Payment Links (Recommended) */}
+          <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold text-emerald-950">PayU OAuth API (Client ID &amp; Secret — UPI, Cards, NetBanking &amp; PayPal)</span>
+              {settings.payu_oauth_configured && (
+                <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                  OAuth Active ✓
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="text-xs font-bold text-slate-900 block mb-1">
+                  PayU Client ID
+                </label>
+                <input
+                  type="text"
+                  value={settings.payu_client_id || ''}
+                  onChange={(e) => setSettings({ ...settings, payu_client_id: e.target.value })}
+                  placeholder="Enter PayU Client ID"
+                  className="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-900 block mb-1 flex items-center justify-between">
+                  <span>PayU Client Secret</span>
+                  {settings.payu_client_secret_configured && (
+                    <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                      Saved ✓
+                    </span>
+                  )}
+                </label>
+                <input
+                  type="password"
+                  value={payuClientSecretInput}
+                  onChange={(e) => setPayuClientSecretInput(e.target.value)}
+                  placeholder={settings.payu_client_secret_configured ? '•••••••• (Leave blank to keep)' : 'Enter PayU Client Secret'}
+                  className="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-900 block mb-1">
+                  PayU Merchant ID (MID)
+                </label>
+                <input
+                  type="text"
+                  value={settings.payu_merchant_id || ''}
+                  onChange={(e) => setSettings({ ...settings, payu_merchant_id: e.target.value })}
+                  placeholder="e.g. 13884989"
+                  className="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
@@ -418,27 +482,27 @@ export const AdminSettings: React.FC = () => {
                 onChange={(e) => setSettings({ ...settings, payu_mode: e.target.value === 'test' ? 'test' : 'live' })}
                 className="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
-                <option value="live">Live Production (secure.payu.in)</option>
-                <option value="test">Test / Sandbox (test.payu.in)</option>
+                <option value="live">Live Production (payu.in)</option>
+                <option value="test">Test / Sandbox (uat)</option>
               </select>
             </div>
 
             <div>
               <label className="text-xs font-bold text-slate-900 block mb-1.5">
-                PayU Merchant Key
+                PayU Merchant Key (Optional Hosted)
               </label>
               <input
                 type="text"
                 value={settings.payu_merchant_key || ''}
                 onChange={(e) => setSettings({ ...settings, payu_merchant_key: e.target.value })}
-                placeholder="e.g. JPM7Fg or your PayU Key"
+                placeholder="Optional if using Client ID/Secret"
                 className="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
 
             <div>
               <label className="text-xs font-bold text-slate-900 block mb-1.5 flex items-center justify-between">
-                <span>PayU Merchant Salt</span>
+                <span>PayU Merchant Salt (Optional)</span>
                 {settings.payu_salt_configured && (
                   <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
                     Saved ✓
@@ -449,7 +513,7 @@ export const AdminSettings: React.FC = () => {
                 type="password"
                 value={payuSaltInput}
                 onChange={(e) => setPayuSaltInput(e.target.value)}
-                placeholder={settings.payu_salt_configured ? '•••••••• (Leave blank to keep)' : 'Enter PayU Merchant Salt'}
+                placeholder={settings.payu_salt_configured ? '•••••••• (Leave blank to keep)' : 'Optional Hosted Salt'}
                 className="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>

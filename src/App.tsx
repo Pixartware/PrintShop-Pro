@@ -133,6 +133,8 @@ export const App: React.FC = () => {
     const pathname = window.location.pathname || '/';
     const params = new URLSearchParams(window.location.search);
     const payuStatus = params.get('payu_status');
+    const payuOAuth = params.get('payu_oauth');
+    const payuInvoice = params.get('invoice');
     const payuOrderNum = params.get('order');
     const payuErrMsg = params.get('msg');
 
@@ -140,29 +142,52 @@ export const App: React.FC = () => {
       setCurrentView('admin');
     } else if (pathname === '/track') {
       setCurrentView('track');
-    } else if (payuStatus && payuOrderNum) {
+    } else if ((payuStatus || payuOAuth) && payuOrderNum) {
       // Clean URL query params after capturing PayU return status
       try {
         window.history.replaceState({}, '', '/');
       } catch (e) {}
 
-      fetch(`/api/orders/${encodeURIComponent(payuOrderNum)}?t=${Date.now()}`, { cache: 'no-store' })
-        .then(r => (r.ok ? r.json() : null))
-        .then(res => {
-          if (res?.success && res.data) {
-            setActiveCreatedOrder(res.data);
-            if (payuStatus === 'success' && res.data.payment_status === 'Verified') {
+      const verifyAndLoadOrder = async () => {
+        if (payuOAuth === '1' || payuInvoice) {
+          const qs = new URLSearchParams({ order: payuOrderNum });
+          if (payuInvoice) qs.set('invoice', payuInvoice);
+          const vRes = await fetch(`/api/payment/payu/verify-link?${qs.toString()}`, { cache: 'no-store' })
+            .then(r => (r.ok ? r.json() : null))
+            .catch(() => null);
+          if (vRes?.order) {
+            setActiveCreatedOrder(vRes.order);
+            if (vRes.verified && vRes.order.payment_status === 'Verified') {
               setPaymentFailureMsg(null);
               setShowPaymentModal(false);
               setShowSuccessModal(true);
             } else {
-              setPaymentFailureMsg(payuErrMsg || 'PayU payment could not be completed. Please retry or pay via UPI QR.');
+              setPaymentFailureMsg(payuErrMsg || 'PayU payment could not be completed. Please retry via PayU.');
               setShowSuccessModal(false);
               setShowPaymentModal(true);
             }
+            return;
           }
-        })
-        .catch(() => {});
+        }
+
+        const res = await fetch(`/api/orders/${encodeURIComponent(payuOrderNum)}?t=${Date.now()}`, { cache: 'no-store' })
+          .then(r => (r.ok ? r.json() : null))
+          .catch(() => null);
+        if (res?.success && res.data) {
+          setActiveCreatedOrder(res.data);
+          if (payuStatus === 'success' && res.data.payment_status === 'Verified') {
+            setPaymentFailureMsg(null);
+            setShowPaymentModal(false);
+            setShowSuccessModal(true);
+          } else {
+            setPaymentFailureMsg(payuErrMsg || 'PayU payment could not be completed. Please retry via PayU.');
+            setShowSuccessModal(false);
+            setShowPaymentModal(true);
+          }
+        }
+      };
+
+      verifyAndLoadOrder().catch(() => {});
     }
   }, []);
 

@@ -738,18 +738,33 @@ class Database {
   getPayuConfig() {
     this.ensureSecuritySettings();
     const s = this.data.settings || {};
+    const clientId = String(process.env.PAYU_CLIENT_ID || s.payu_client_id || '').trim();
+    const clientSecret = String(process.env.PAYU_CLIENT_SECRET || s.payu_client_secret || '').trim();
+    const merchantId = String(process.env.PAYU_MERCHANT_ID || s.payu_merchant_id || (clientId ? '13884989' : '')).trim();
     const key = String(process.env.PAYU_MERCHANT_KEY || s.payu_merchant_key || '').trim();
     const salt = String(process.env.PAYU_MERCHANT_SALT || s.payu_merchant_salt || '').trim();
-    const modeRaw = String(process.env.PAYU_MODE || s.payu_mode || 'live').trim().toLowerCase();
-    const mode = modeRaw === 'test' ? 'test' : 'live';
-    const hasEnv = Boolean(process.env.PAYU_MERCHANT_KEY && process.env.PAYU_MERCHANT_SALT);
-    const enabled = s.payu_enabled !== undefined ? Boolean(s.payu_enabled) : hasEnv;
-    const configured = Boolean(key && salt);
+    const modeRaw = String(process.env.PAYU_ENV || process.env.PAYU_MODE || s.payu_mode || 'live').trim().toLowerCase();
+    const mode = (modeRaw === 'test' || modeRaw === 'sandbox' || modeRaw === 'uat') ? 'test' : 'live';
+    const hasOAuthEnv = Boolean(process.env.PAYU_CLIENT_ID && process.env.PAYU_CLIENT_SECRET);
+    const hasHostedEnv = Boolean(process.env.PAYU_MERCHANT_KEY && process.env.PAYU_MERCHANT_SALT);
+    const hasEnv = hasOAuthEnv || hasHostedEnv;
+    const oauthConfigured = Boolean(clientId && clientSecret && merchantId);
+    const hostedConfigured = Boolean(key && salt);
+    const configured = oauthConfigured || hostedConfigured;
+    const hasSavedCreds = Boolean(s.payu_client_id || s.payu_merchant_key);
+    const enabled = hasEnv
+      ? (s.payu_enabled === false && hasSavedCreds ? false : true)
+      : Boolean(s.payu_enabled);
     return {
       enabled: Boolean(enabled && configured),
       rawEnabled: Boolean(enabled),
       configured,
+      oauthConfigured,
+      hostedConfigured,
       mode,
+      clientId,
+      clientSecret,
+      merchantId,
       key,
       salt
     };
@@ -772,6 +787,7 @@ class Database {
       payu_enabled: payu.enabled,
       payu_mode: payu.mode,
       payu_configured: payu.configured,
+      payu_flow: payu.oauthConfigured ? 'oauth' : 'hosted',
       printing_config: this.getPrintingConfig()
     };
   }
@@ -854,12 +870,20 @@ class Database {
     delete s.auth_secret;
     delete s.admin_pin;
     delete s.payu_merchant_salt;
+    delete s.payu_client_secret;
     s.payu_enabled = payu.rawEnabled;
     s.payu_mode = payu.mode;
+    s.payu_client_id = payu.clientId;
+    s.payu_merchant_id = payu.merchantId;
+    s.payu_client_secret_configured = Boolean(payu.clientSecret);
+    s.payu_oauth_configured = payu.oauthConfigured;
     s.payu_merchant_key = payu.key;
     s.payu_salt_configured = Boolean(payu.salt);
     s.payu_configured = payu.configured;
-    s.payu_env_override = Boolean(process.env.PAYU_MERCHANT_KEY && process.env.PAYU_MERCHANT_SALT);
+    s.payu_env_override = Boolean(
+      (process.env.PAYU_CLIENT_ID && process.env.PAYU_CLIENT_SECRET) ||
+      (process.env.PAYU_MERCHANT_KEY && process.env.PAYU_MERCHANT_SALT)
+    );
     return s;
   }
 
@@ -1718,9 +1742,11 @@ class Database {
     delete incoming.auth_secret;
     delete incoming.admin_pin;
     delete incoming.payu_salt_configured;
+    delete incoming.payu_client_secret_configured;
+    delete incoming.payu_oauth_configured;
     delete incoming.payu_configured;
     delete incoming.payu_env_override;
-    // Preserve existing PayU salt if admin leaves salt field blank or masked
+    // Preserve existing PayU salt / client secret if admin leaves field blank or masked
     if (
       incoming.payu_merchant_salt === undefined ||
       incoming.payu_merchant_salt === null ||
@@ -1731,8 +1757,24 @@ class Database {
     } else {
       incoming.payu_merchant_salt = String(incoming.payu_merchant_salt).trim();
     }
+    if (
+      incoming.payu_client_secret === undefined ||
+      incoming.payu_client_secret === null ||
+      String(incoming.payu_client_secret).trim() === '' ||
+      String(incoming.payu_client_secret).includes('••••')
+    ) {
+      delete incoming.payu_client_secret;
+    } else {
+      incoming.payu_client_secret = String(incoming.payu_client_secret).trim();
+    }
     if (incoming.payu_merchant_key !== undefined) {
       incoming.payu_merchant_key = String(incoming.payu_merchant_key || '').trim();
+    }
+    if (incoming.payu_client_id !== undefined) {
+      incoming.payu_client_id = String(incoming.payu_client_id || '').trim();
+    }
+    if (incoming.payu_merchant_id !== undefined) {
+      incoming.payu_merchant_id = String(incoming.payu_merchant_id || '').trim();
     }
     this.data.settings = { ...this.data.settings, ...incoming };
     this.save();
