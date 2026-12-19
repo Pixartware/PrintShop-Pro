@@ -1010,6 +1010,17 @@ function processPayuGatewayPayload(payload = {}) {
     return { ok: false, reason: 'Order not found for PayU transaction', orderNumber: udf1Order || '', txnid };
   }
 
+  if (order.payment_status === 'Verified') {
+    return {
+      ok: true,
+      verified: true,
+      orderNumber: order.order_number,
+      mihpayid: order.payment_id || mihpayid,
+      bank_ref_num: order.utr || bankRef,
+      mode: order.payment_mode || mode
+    };
+  }
+
   const hashOk = paymentService.verifyPayuResponseHash(payload);
   const amountMatches = amount > 0 && Math.abs(amount - Number(order.grand_total)) <= 1;
 
@@ -1186,7 +1197,41 @@ app.post('/api/payment/payu/webhook', async (req, res) => {
     if (db.isRemotePersistenceEnabled()) {
       await db.syncFromRemote(true);
     }
-    const outcome = processPayuGatewayPayload(req.body || {});
+    const body = req.body || {};
+    const txnid = String(body.txnid || body.merchantTransactionId || body.invoiceNumber || body.invoice || '').trim();
+    const udf1 = String(body.udf1 || body.udf?.udf1 || '').trim();
+    const order = (udf1 && db.getOrderById(udf1)) || (txnid && db.getOrderByPayuTxnId(txnid));
+
+    if (order && order.payment_status === 'Verified') {
+      return res.json({ success: true, verified: true, order_number: order.order_number });
+    }
+
+    const payu = db.getPayuConfig();
+    const invoiceRef = String(body.invoiceNumber || body.invoice || order?.payu_invoice_number || txnid || '').trim();
+    // In OAuth Payment Links flow (or when Hosted Salt isn't configured), verify directly via PayU OneAPI S2S
+    if (payu.oauthConfigured && invoiceRef && (!payu.hostedConfigured || order?.payu_invoice_number || invoiceRef.startsWith('PS'))) {
+      const verify = await paymentService.verifyPayuPaymentLink(invoiceRef);
+      const targetOrderNum = order?.order_number || udf1;
+      if (verify.paid && targetOrderNum) {
+        db.recordGatewayPayment({
+          order_number: targetOrderNum,
+          gateway: 'PayU',
+          txnid: invoiceRef,
+          mihpayid: verify.mihpayid || String(body.mihpayid || body.paymentId || invoiceRef),
+          bank_ref_num: verify.bankRefNum || String(body.bank_ref_num || body.bankRefNum || ''),
+          payment_mode: verify.paymentMode || String(body.mode || 'Online'),
+          amount: verify.totalAmountPaid || order?.grand_total || 0,
+          status: 'Verified'
+        });
+        if (db.isRemotePersistenceEnabled()) {
+          await db.flushRemote();
+        }
+        return res.json({ success: true, verified: true, order_number: targetOrderNum });
+      }
+      return res.json({ success: true, verified: false, gatewayStatus: verify.status, order_number: targetOrderNum });
+    }
+
+    const outcome = processPayuGatewayPayload(body);
     if (db.isRemotePersistenceEnabled()) {
       await db.flushRemote();
     }

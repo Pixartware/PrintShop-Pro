@@ -1398,7 +1398,7 @@ class Database {
   getOrderByPayuTxnId(txnid) {
     if (!txnid) return null;
     const clean = String(txnid).trim();
-    return (this.data.orders || []).find(o => o.payu_txnid === clean) || null;
+    return (this.data.orders || []).find(o => o.payu_txnid === clean || o.payu_invoice_number === clean) || null;
   }
 
   getOrdersByCustomerPhone(phone) {
@@ -1604,13 +1604,18 @@ class Database {
       created_at: existingIdx >= 0 ? this.data.payments[existingIdx].created_at : new Date().toISOString()
     };
 
+    const order = this.getOrderById(order_number);
+    // Never downgrade an already verified order on a late failure/unverified webhook
+    if (order && order.payment_status === 'Verified' && !isSuccess) {
+      return this.data.payments.find(p => p.order_number === order_number && p.status === 'Verified') || record;
+    }
+
     if (existingIdx >= 0) {
       this.data.payments[existingIdx] = record;
     } else {
       this.data.payments.unshift(record);
     }
 
-    const order = this.getOrderById(order_number);
     if (order) {
       const updates = {
         payment_status: status,

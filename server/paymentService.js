@@ -345,7 +345,7 @@ class PaymentService {
 
   verifyPayuResponseHash(payload) {
     const payu = db.getPayuConfig();
-    if (!payu.configured || !payload || !payload.hash) return false;
+    if (!payu.hostedConfigured || !payu.salt || !payload || !payload.hash) return false;
 
     const status = String(payload.status || '');
     const udf1 = String(payload.udf1 || '');
@@ -393,8 +393,8 @@ class PaymentService {
 
   async verifyPayuTransactionApi(txnid) {
     const payu = db.getPayuConfig();
-    if (!payu.configured) {
-      throw new Error('PayU credentials are not configured.');
+    if (!payu.hostedConfigured || !payu.key || !payu.salt) {
+      throw new Error('PayU Hosted Merchant Key and Salt are not configured.');
     }
     const cleanTxnId = String(txnid || '').trim();
     if (!cleanTxnId) {
