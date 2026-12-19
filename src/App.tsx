@@ -69,6 +69,7 @@ export const App: React.FC = () => {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [activeCreatedOrder, setActiveCreatedOrder] = useState<Order | null>(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [verifyingPayu, setVerifyingPayu] = useState(false);
   const [paymentFailureMsg, setPaymentFailureMsg] = useState<string | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [isCustomerAuthOpen, setIsCustomerAuthOpen] = useState(false);
@@ -138,26 +139,54 @@ export const App: React.FC = () => {
     const payuOrderNum = params.get('order');
     const payuErrMsg = params.get('msg');
 
+    let pending: any = null;
+    try {
+      const raw = localStorage.getItem('printshop_pending_payu_order');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.order_number && Date.now() - Number(parsed.createdAt || 0) < 3600_000) {
+          pending = parsed;
+        }
+      }
+    } catch {}
+
+    const targetOrderNum = payuOrderNum || pending?.order_number || '';
+    const targetInvoice = payuInvoice || pending?.invoiceNumber || '';
+
     if (pathname === SECRET_ADMIN_PATH || pathname.startsWith(`${SECRET_ADMIN_PATH}/`)) {
       setCurrentView('admin');
     } else if (pathname === '/track') {
       setCurrentView('track');
-    } else if ((payuStatus || payuOAuth) && payuOrderNum) {
+    } else if ((payuStatus || payuOAuth) && targetOrderNum) {
       // Clean URL query params after capturing PayU return status
       try {
         window.history.replaceState({}, '', '/');
       } catch (e) {}
 
       const verifyAndLoadOrder = async () => {
-        if (payuOAuth === '1' || payuInvoice) {
-          const qs = new URLSearchParams({ order: payuOrderNum });
-          if (payuInvoice) qs.set('invoice', payuInvoice);
-          const vRes = await fetch(`/api/payment/payu/verify-link?${qs.toString()}`, { cache: 'no-store' })
-            .then(r => (r.ok ? r.json() : null))
-            .catch(() => null);
-          if (vRes?.order) {
-            setActiveCreatedOrder(vRes.order);
-            if (vRes.verified && vRes.order.payment_status === 'Verified') {
+        if (payuOAuth === '1' || targetInvoice) {
+          setVerifyingPayu(true);
+          const qs = new URLSearchParams({ order: targetOrderNum });
+          if (targetInvoice) qs.set('invoice', targetInvoice);
+          const maxAttempts = payuStatus === 'failure' ? 1 : 4;
+          let lastRes: any = null;
+
+          for (let attempt = 0; attempt < maxAttempts; attempt++) {
+            lastRes = await fetch(`/api/payment/payu/verify-link?${qs.toString()}`, { cache: 'no-store' })
+              .then(r => (r.ok ? r.json() : null))
+              .catch(() => null);
+            if (lastRes?.verified) break;
+            if (attempt < maxAttempts - 1) {
+              await new Promise(r => setTimeout(r, 2000));
+            }
+          }
+          setVerifyingPayu(false);
+
+          const resolvedOrder = lastRes?.order || pending;
+          if (resolvedOrder) {
+            setActiveCreatedOrder(resolvedOrder as Order);
+            if (lastRes?.verified) {
+              try { localStorage.removeItem('printshop_pending_payu_order'); } catch {}
               setPaymentFailureMsg(null);
               setShowPaymentModal(false);
               setShowSuccessModal(true);
@@ -170,12 +199,13 @@ export const App: React.FC = () => {
           }
         }
 
-        const res = await fetch(`/api/orders/${encodeURIComponent(payuOrderNum)}?t=${Date.now()}`, { cache: 'no-store' })
+        const res = await fetch(`/api/orders/${encodeURIComponent(targetOrderNum)}?t=${Date.now()}`, { cache: 'no-store' })
           .then(r => (r.ok ? r.json() : null))
           .catch(() => null);
         if (res?.success && res.data) {
           setActiveCreatedOrder(res.data);
           if (payuStatus === 'success' && res.data.payment_status === 'Verified') {
+            try { localStorage.removeItem('printshop_pending_payu_order'); } catch {}
             setPaymentFailureMsg(null);
             setShowPaymentModal(false);
             setShowSuccessModal(true);
@@ -187,7 +217,7 @@ export const App: React.FC = () => {
         }
       };
 
-      verifyAndLoadOrder().catch(() => {});
+      verifyAndLoadOrder().catch(() => setVerifyingPayu(false));
     }
   }, []);
 
@@ -363,6 +393,11 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#0B0F19] flex flex-col text-slate-900 dark:text-slate-100 transition-colors duration-200 overflow-x-clip">
+      {verifyingPayu && (
+        <div className="bg-emerald-700 text-white text-xs font-bold py-2.5 px-4 text-center">
+          Verifying your PayU payment automatically, please wait...
+        </div>
+      )}
       {/* If in Admin view, render AdminLayout */}
       {currentView === 'admin' ? (
         <AdminLayout

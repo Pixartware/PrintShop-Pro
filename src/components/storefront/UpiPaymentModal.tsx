@@ -16,6 +16,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
   orderNumber,
   amount,
   customerName,
+  customerPhone,
   initialFailureMessage = null,
   onPaymentSubmitted,
   onClose
@@ -48,6 +49,19 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
       }
 
       if (json.data.flow === 'oauth' && json.data.paymentLink) {
+        try {
+          localStorage.setItem(
+            'printshop_pending_payu_order',
+            JSON.stringify({
+              order_number: orderNumber,
+              invoiceNumber: json.data.invoiceNumber || '',
+              grand_total: cleanAmount,
+              customer_name: customerName,
+              customer_phone: customerPhone || '',
+              createdAt: Date.now()
+            })
+          );
+        } catch {}
         window.location.href = json.data.paymentLink;
         return;
       }
@@ -85,6 +99,9 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
       });
       const json = await res.json();
       if (res.ok && json.verified) {
+        try {
+          localStorage.removeItem('printshop_pending_payu_order');
+        } catch {}
         onPaymentSubmitted();
         return;
       }
